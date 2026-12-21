@@ -1,0 +1,38 @@
+{
+  "name": "Einstieg: eine Steckdose, eine Lampe",
+  "size": {
+    "w": 4.0,
+    "d": 4.5
+  },
+  "seats": [
+    {
+      "x": 2.0,
+      "y": 3.2
+    }
+  ],
+  "limits": {
+    "flash": true,
+    "max_flashes_per_s": 3,
+    "mist_seconds": 300
+  },
+  "devices": [
+    {
+      "id": "fan1",
+      "type": "fan_plug",
+      "name": "Standventilator",
+      "x": 1.0,
+      "y": 0.7,
+      "via": "shelly",
+      "target": "192.168.1.40"
+    },
+    {
+      "id": "lamp1",
+      "type": "bulb",
+      "name": "Stehlampe",
+      "x": 3.4,
+      "y": 0.6,
+      "via": "wled",
+      "target": "192.168.1.41"
+    }
+  ]
+}

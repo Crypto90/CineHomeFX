@@ -1,0 +1,9 @@
+{
+  "player": {"type": "android", "host": "192.168.1.50"},
+  "connections": {
+    "ha": {"type": "homeassistant", "url": "http://homeassistant.local:8123", "secret_env": "HA_TOKEN"},
+    "hyperion": {"type": "hyperion", "url": "http://192.168.1.60:8090"},
+    "hue": {"type": "hue", "url": "https://192.168.1.61", "secret_env": "HUE_KEY"},
+    "z2m": {"type": "zigbee2mqtt", "host": "192.168.1.10", "user": "cinehomefx", "secret_env": "MQTT_PASSWORD"}
+  }
+}

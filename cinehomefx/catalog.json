@@ -1,0 +1,22 @@
+{
+  "_about": "Device types. follows_picture = the light mirrors the screen anyway, so it is never switched. Adding a type here is all it takes to support new hardware. max = strongest effect felt at the seat (0..1). spin_up / spin_down = seconds until it is felt / gone.",
+  "fan":            {"label": "Ventilator, regelbar",          "icon": "fan",    "control": "level", "spin_up": 1.5, "spin_down": 2.0, "provides": {"wind": 1.0}},
+  "fan_plug":       {"label": "Ventilator an Smart Plug",      "icon": "fan",    "control": "onoff", "spin_up": 2.0, "spin_down": 3.0, "min_on": 1.5, "min_off": 2.0, "provides": {"wind": 0.8}},
+  "ceiling_fan":    {"label": "Deckenventilator",              "icon": "fan",    "control": "level", "spin_up": 6.0, "spin_down": 8.0, "above": true, "provides": {"wind": 0.6}},
+  "air_purifier":   {"label": "Luftreiniger",                  "icon": "air",    "control": "steps", "steps": [0.33, 0.66, 1.0], "spin_up": 4.0, "spin_down": 4.0, "provides": {"clear": 1.0}},
+  "humidifier":     {"label": "Luftbefeuchter, sichtbarer Nebel", "icon": "mist", "control": "level", "spin_up": 3.0, "spin_down": 3.0, "min_on": 4.0, "provides": {"mist": 0.6}},
+  "humidifier_evap":{"label": "Luftbefeuchter, Verdunster",    "icon": "mist",   "control": "level", "spin_up": 6.0, "spin_down": 5.0, "min_on": 6.0, "provides": {"cool": 0.4}},
+  "fog_machine":    {"label": "Nebelmaschine",                 "icon": "mist",   "needs_watchdog": true, "control": "onoff", "spin_up": 1.5, "spin_down": 6.0, "max_on": 5.0, "provides": {"mist": 1.0}},
+  "spray":          {"label": "Sprühdüse (Pumpe)",             "icon": "spray",  "needs_watchdog": true, "control": "onoff", "spin_up": 0.3, "spin_down": 0.2, "max_on": 0.6, "provides": {"spray": 1.0}},
+  "bulb":           {"label": "Smarte Lampe, Farbe",           "icon": "light",  "control": "level", "spin_up": 0.1, "spin_down": 0.1, "provides": {"flash": 0.8, "glow": 0.8, "dark": 1.0}},
+  "ceiling_light":  {"label": "Smarte Deckenleuchte",          "icon": "light",  "control": "level", "spin_up": 0.15, "spin_down": 0.15, "above": true, "provides": {"flash": 0.9, "glow": 0.7, "dark": 1.0}},
+  "ambilight":      {"label": "Ambilight (Hyperion)",          "icon": "light",  "follows_picture": true, "control": "level", "spin_up": 0.05, "spin_down": 0.05, "provides": {"flash": 0.9, "glow": 1.0}},
+  "strobe":         {"label": "Blitzlicht / Stroboskop",       "icon": "strobe", "control": "onoff", "spin_up": 0.1, "spin_down": 0.1, "max_on": 1.0, "provides": {"flash": 1.0}},
+  "shaker":         {"label": "Bodyshaker",                    "icon": "shaker", "control": "level", "spin_up": 0.05, "spin_down": 0.05, "provides": {"rumble": 1.0, "hit": 1.0}},
+  "heater":         {"label": "Infrarotstrahler",              "icon": "heat",   "needs_watchdog": true, "control": "onoff", "spin_up": 3.0, "spin_down": 4.0, "min_on": 3.0, "max_on": 45.0, "provides": {"warmth": 1.0}},
+  "ir_lamp":        {"label": "Infrarotlampe am Dimmer",       "icon": "heat",   "needs_watchdog": true, "control": "level", "spin_up": 0.8, "spin_down": 1.5, "max_on": 30.0, "provides": {"warmth": 0.8, "glow": 0.3}},
+  "neck_blower":    {"label": "Nackengebläse",                 "icon": "air",    "control": "level", "spin_up": 0.4, "spin_down": 0.5, "provides": {"wind": 0.5, "cool": 0.6}},
+  "ac":             {"label": "Klimagerät",                    "icon": "cool",   "control": "onoff", "spin_up": 15.0, "spin_down": 20.0, "min_on": 60.0, "min_off": 180.0, "provides": {"cool": 1.0}},
+  "diffuser":       {"label": "Duftspender",                   "icon": "scent",  "control": "onoff", "spin_up": 8.0, "spin_down": 30.0, "max_on": 20.0, "provides": {"scent": 1.0}},
+  "motion_seat":    {"label": "Bewegungssitz / Motorbett",     "icon": "tilt",   "control": "level", "spin_up": 0.8, "spin_down": 0.8, "provides": {"tilt": 1.0, "hit": 0.6}}
+}

@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# Your own setup: addresses, tokens, exports. The template is setup.example.json.
+setup.json
+.ha_token
+*.token
+ha-export/
+
+# Your own rooms stay local. Only the two examples are tracked.
+rooms/*
+!rooms/einstieg.json
+!rooms/vollausbau.json
+
+# Films and everything derived from them, except finished effect files in library/
+filme/
+*.preview.mp4
+
+.claude/

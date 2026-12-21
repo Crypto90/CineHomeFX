@@ -1,0 +1,18 @@
+{"scenes": [
+ {"scene": 1, "setting": "Stille Nacht über Hügeln", "drop": [], "keep": [], "add": []},
+ {"scene": 2, "setting": "Gewitter mit Regen", "drop": [], "keep": [], "add": [
+  {"t": 13, "dur": 18, "effect": "mist", "level": 0.45, "from": "around", "color": "", "why": "Regen und feuchte Luft"},
+  {"t": 13, "dur": 18, "effect": "cool", "level": 0.4, "from": "around", "color": "", "why": "Kühle Gewitterluft"},
+  {"t": 16.3, "dur": 0.5, "effect": "spray", "level": 0.5, "from": "front", "color": "", "why": "Regenböe mit dem ersten Donner"},
+  {"t": 27.6, "dur": 0.5, "effect": "spray", "level": 0.6, "from": "front", "color": "", "why": "Regenböe mit dem nahen Donner"}]},
+ {"scene": 3, "setting": "Flug durch Wolken", "drop": [], "keep": [], "add": [
+  {"t": 34, "dur": 14, "effect": "cool", "level": 0.5, "from": "front", "color": "", "why": "Kalte Höhenluft"},
+  {"t": 35, "dur": 8, "effect": "mist", "level": 0.35, "from": "front", "color": "", "why": "Durch eine Wolke"},
+  {"t": 40, "dur": 4, "effect": "tilt", "level": 0.5, "from": "right", "color": "", "why": "Kurvenflug nach rechts"}]},
+ {"scene": 4, "setting": "Dämmerung, ein Gebäude explodiert", "drop": [], "keep": [], "add": [
+  {"t": 57, "dur": 7, "effect": "glow", "level": 0.35, "from": "front", "color": "#ff8a3a", "why": "Das Feuer brennt weiter"},
+  {"t": 56, "dur": 8, "effect": "scent", "level": 0.4, "from": "around", "color": "", "why": "Brandgeruch"}]},
+ {"scene": 5, "setting": "Gespräch im Club", "drop": ["hit@63.95", "rumble@63.99"], "keep": [], "add": []},
+ {"scene": 6, "setting": "Gespräch im Club", "drop": ["rumble@63.99"], "keep": [], "add": []},
+ {"scene": 7, "setting": "Landstraße, Wagen rasen vorbei", "drop": [], "keep": [], "add": []}
+]}

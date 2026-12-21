@@ -1,0 +1,202 @@
+{
+  "name": "Vollausbau: alles drin",
+  "size": {
+    "w": 4.6,
+    "d": 4.8
+  },
+  "seats": [
+    {
+      "x": 1.5,
+      "y": 3.3
+    },
+    {
+      "x": 2.3,
+      "y": 3.3
+    },
+    {
+      "x": 3.1,
+      "y": 3.3
+    }
+  ],
+  "limits": {
+    "flash": true,
+    "max_flashes_per_s": 3,
+    "mist_seconds": 900
+  },
+  "devices": [
+    {
+      "id": "hyperion",
+      "type": "ambilight",
+      "name": "Ambilight",
+      "x": 2.3,
+      "y": 0.15,
+      "via": "ha",
+      "target": "light.hyperion"
+    },
+    {
+      "id": "hue_l",
+      "type": "bulb",
+      "name": "Hue links",
+      "x": 0.7,
+      "y": 0.35,
+      "via": "ha",
+      "target": "light.hue_links"
+    },
+    {
+      "id": "hue_r",
+      "type": "bulb",
+      "name": "Hue rechts",
+      "x": 3.9,
+      "y": 0.35,
+      "via": "ha",
+      "target": "light.hue_rechts"
+    },
+    {
+      "id": "ceiling",
+      "type": "ceiling_fan",
+      "name": "Deckenventilator",
+      "x": 2.3,
+      "y": 2.3,
+      "via": "ha",
+      "target": "fan.deckenventilator"
+    },
+    {
+      "id": "ceiling_light",
+      "type": "ceiling_light",
+      "name": "Licht am Deckenventilator",
+      "x": 2.75,
+      "y": 2.3,
+      "via": "ha",
+      "target": "light.deckenventilator"
+    },
+    {
+      "id": "shaker_1",
+      "type": "shaker",
+      "name": "Bodyshaker 1",
+      "x": 1.5,
+      "y": 3.65,
+      "live_audio": true,
+      "via": "ha",
+      "target": "switch.shaker"
+    },
+    {
+      "id": "shaker_2",
+      "type": "shaker",
+      "name": "Bodyshaker 2",
+      "x": 2.3,
+      "y": 3.65,
+      "live_audio": true,
+      "via": "ha",
+      "target": "switch.shaker"
+    },
+    {
+      "id": "shaker_3",
+      "type": "shaker",
+      "name": "Bodyshaker 3",
+      "x": 3.1,
+      "y": 3.65,
+      "live_audio": true,
+      "via": "ha",
+      "target": "switch.shaker"
+    },
+    {
+      "id": "core300s",
+      "type": "air_purifier",
+      "name": "Levoit Core 300S",
+      "x": 0.4,
+      "y": 2.6,
+      "via": "ha",
+      "target": "fan.core_300s"
+    },
+    {
+      "id": "humidifier",
+      "type": "humidifier",
+      "name": "Levoit Befeuchter",
+      "x": 4.2,
+      "y": 1.6,
+      "via": "ha",
+      "target": "humidifier.levoit"
+    },
+    {
+      "id": "fan_fl",
+      "type": "fan",
+      "name": "Ventilator vorne links",
+      "x": 1.1,
+      "y": 0.6,
+      "via": "ha",
+      "target": "fan.vorne_links"
+    },
+    {
+      "id": "fan_fr",
+      "type": "fan",
+      "name": "Ventilator vorne rechts",
+      "x": 3.5,
+      "y": 0.6,
+      "via": "ha",
+      "target": "fan.vorne_rechts"
+    },
+    {
+      "id": "fan_l",
+      "type": "fan_plug",
+      "name": "Seitenventilator links",
+      "x": 0.35,
+      "y": 3.3,
+      "via": "ha",
+      "target": "switch.seite_links"
+    },
+    {
+      "id": "fan_r",
+      "type": "fan_plug",
+      "name": "Seitenventilator rechts",
+      "x": 4.25,
+      "y": 3.3,
+      "via": "ha",
+      "target": "switch.seite_rechts"
+    },
+    {
+      "id": "fan_b",
+      "type": "fan_plug",
+      "name": "Ventilator hinten",
+      "x": 2.3,
+      "y": 4.6,
+      "via": "ha",
+      "target": "switch.hinten"
+    },
+    {
+      "id": "strobe",
+      "type": "strobe",
+      "name": "Blitzlicht",
+      "x": 2.3,
+      "y": 0.5,
+      "via": "ha",
+      "target": "switch.blitz"
+    },
+    {
+      "id": "heater",
+      "type": "heater",
+      "name": "Infrarotstrahler",
+      "x": 3.9,
+      "y": 1.1,
+      "via": "ha",
+      "target": "switch.infrarot"
+    },
+    {
+      "id": "spray",
+      "type": "spray",
+      "name": "Sprühdüse",
+      "x": 1.9,
+      "y": 0.8,
+      "via": "ha",
+      "target": "switch.spray"
+    },
+    {
+      "id": "diffuser",
+      "type": "diffuser",
+      "name": "Duftspender",
+      "x": 0.8,
+      "y": 1.5,
+      "via": "ha",
+      "target": "switch.duft"
+    }
+  ]
+}

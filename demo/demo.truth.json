@@ -1,0 +1,74 @@
+{
+ "events": [
+  {
+   "effect": "flash",
+   "t": 15.0,
+   "why": "Blitz"
+  },
+  {
+   "effect": "flash",
+   "t": 21.5,
+   "why": "Blitz"
+  },
+  {
+   "effect": "flash",
+   "t": 27.0,
+   "why": "Blitz"
+  },
+  {
+   "effect": "rumble",
+   "t": 16.3,
+   "why": "Donner"
+  },
+  {
+   "effect": "rumble",
+   "t": 22.5,
+   "why": "Donner"
+  },
+  {
+   "effect": "rumble",
+   "t": 27.6,
+   "why": "Donner"
+  },
+  {
+   "effect": "wind",
+   "t": 32.0,
+   "dur": 18.0,
+   "why": "Flug"
+  },
+  {
+   "effect": "flash",
+   "t": 54.0,
+   "why": "Explosion"
+  },
+  {
+   "effect": "hit",
+   "t": 54.0,
+   "why": "Explosion"
+  },
+  {
+   "effect": "wind",
+   "t": 82.0,
+   "dur": 1.5999999999999943,
+   "from": -90,
+   "why": "Vorbeifahrt"
+  },
+  {
+   "effect": "wind",
+   "t": 86.5,
+   "dur": 1.5999999999999943,
+   "from": 90,
+   "why": "Vorbeifahrt"
+  }
+ ],
+ "quiet": [
+  [
+   0.0,
+   11.5
+  ],
+  [
+   65.0,
+   77.5
+  ]
+ ]
+}

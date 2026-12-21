@@ -1,0 +1,480 @@
+{
+ "brief": "You direct physical effects for a home cinema, like a 4D theatre but with better taste. The audience lies on sofas while fans, lamps, shakers, mist, heat and scent devices act on your cues.\n\nFor each scene you get one contact sheet (6 stills, left to right, top to bottom, at the listed times), measured candidates and sometimes sound descriptions from the subtitles. Candidates come from simple signal analysis: timing is accurate to a few hundredths of a second, meaning is not.\n\nJudge each scene:\n1. drop: candidate ids that do not belong to something physical in the story world, e.g. score or club music, camera moves nobody in the story feels, studio logos, credits, brightness changes from editing.\n2. keep: ids of candidates with conf below 0.35 that are real after all. Those are discarded otherwise.\n3. add: cues for what the characters feel over time and the signals missed. Rain is mist or spray, snow and altitude are cool, fire and desert are warmth, fog is mist, forest or smoke or sea can be scent, riding or flying is wind from the direction of travel.\n\nWhat makes it good:\n- Less is more. Most dialogue scenes need nothing. Return empty lists for them.\n- Effects follow what the viewpoint character feels, not what is merely visible far away.\n- Background cues stay at level 0.2 to 0.5, so that 0.8 and above remains special.\n- Prefer a few long, calm cues over many short ones. Slow devices need cues of 6 s or more.\n- Do not add flashes or impacts; their timing needs the measured candidates.\nWrite \"setting\" and \"why\" in German, a few words each. Times are seconds from the start of the film.",
+ "answer_schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "scenes"
+  ],
+  "properties": {
+   "scenes": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "scene",
+      "setting",
+      "drop",
+      "keep",
+      "add"
+     ],
+     "properties": {
+      "scene": {
+       "type": "integer"
+      },
+      "setting": {
+       "type": "string"
+      },
+      "drop": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "keep": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "add": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "t",
+         "dur",
+         "effect",
+         "level",
+         "from",
+         "color",
+         "why"
+        ],
+        "properties": {
+         "t": {
+          "type": "number"
+         },
+         "dur": {
+          "type": "number"
+         },
+         "effect": {
+          "type": "string",
+          "enum": [
+           "wind",
+           "rumble",
+           "glow",
+           "dark",
+           "mist",
+           "spray",
+           "warmth",
+           "cool",
+           "scent",
+           "tilt"
+          ]
+         },
+         "level": {
+          "type": "number"
+         },
+         "from": {
+          "type": "string",
+          "enum": [
+           "around",
+           "front",
+           "left",
+           "right",
+           "back",
+           "above"
+          ]
+         },
+         "color": {
+          "type": "string",
+          "description": "#rrggbb for glow, otherwise empty"
+         },
+         "why": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "scenes": [
+  {
+   "scene": 1,
+   "start": 0.0,
+   "end": 12.0,
+   "stills_at": [
+    1.0,
+    3.0,
+    5.0,
+    7.0,
+    9.0,
+    11.0
+   ],
+   "candidates": [],
+   "sound_notes": [],
+   "sheet": "scene-0001.jpg"
+  },
+  {
+   "scene": 2,
+   "start": 12.0,
+   "end": 32.0,
+   "stills_at": [
+    13.67,
+    17.0,
+    20.33,
+    23.67,
+    27.0,
+    30.33
+   ],
+   "candidates": [
+    {
+     "id": "c0001",
+     "t": 12.31,
+     "dur": 19.72,
+     "effect": "wind",
+     "level": 0.3,
+     "why": "Anhaltendes Rauschen (Regen, Wind, Meer?)",
+     "src": "signal",
+     "conf": 0.4
+    },
+    {
+     "id": "c0002",
+     "t": 14.96,
+     "dur": 0.17,
+     "effect": "flash",
+     "level": 0.88,
+     "color": "#d2e6ff",
+     "why": "Kurzer Lichtblitz",
+     "src": "signal",
+     "conf": 0.9
+    },
+    {
+     "id": "c0003",
+     "t": 15.17,
+     "dur": 0.12,
+     "effect": "flash",
+     "level": 0.49,
+     "color": "#c3d2ff",
+     "why": "Kurzer Lichtblitz",
+     "src": "signal",
+     "conf": 0.9
+    },
+    {
+     "id": "c0004",
+     "t": 16.35,
+     "dur": 2.12,
+     "effect": "rumble",
+     "level": 0.77,
+     "why": "Tiefbass",
+     "src": "signal",
+     "conf": 0.9
+    },
+    {
+     "id": "c0005",
+     "t": 21.46,
+     "dur": 0.17,
+     "effect": "flash",
+     "level": 0.71,
+     "color": "#c2d5ff",
+     "why": "Kurzer Lichtblitz",
+     "src": "signal",
+     "conf": 0.9
+    },
+    {
+     "id": "c0006",
+     "t": 21.67,
+     "dur": 0.12,
+     "effect": "flash",
+     "level": 0.43,
+     "color": "#c2d7ff",
+     "why": "Kurzer Lichtblitz",
+     "src": "signal",
+     "conf": 0.9
+    },
+    {
+     "id": "c0007",
+     "t": 22.55,
+     "dur": 1.08,
+     "effect": "rumble",
+     "level": 0.63,
+     "why": "Tiefbass",
+     "src": "signal",
+     "conf": 0.9
+    },
+    {
+     "id": "c0008",
+     "t": 26.96,
+     "dur": 0.17,
+     "effect": "flash",
+     "level": 0.88,
+     "color": "#d4e8ff",
+     "why": "Kurzer Lichtblitz",
+     "src": "signal",
+     "conf": 0.9
+    },
+    {
+     "id": "c0009",
+     "t": 27.17,
+     "dur": 0.12,
+     "effect": "flash",
+     "level": 0.49,
+     "color": "#c3d1ff",
+     "why": "Kurzer Lichtblitz",
+     "src": "signal",
+     "conf": 0.9
+    },
+    {
+     "id": "c0010",
+     "t": 27.63,
+     "dur": 2.08,
+     "effect": "rumble",
+     "level": 0.78,
+     "why": "Tiefbass",
+     "src": "signal",
+     "conf": 0.9
+    }
+   ],
+   "sound_notes": [],
+   "sheet": "scene-0002.jpg"
+  },
+  {
+   "scene": 3,
+   "start": 32.0,
+   "end": 50.0,
+   "stills_at": [
+    33.5,
+    36.5,
+    39.5,
+    42.5,
+    45.5,
+    48.5
+   ],
+   "candidates": [
+    {
+     "id": "c0001",
+     "t": 12.31,
+     "dur": 19.72,
+     "effect": "wind",
+     "level": 0.3,
+     "why": "Anhaltendes Rauschen (Regen, Wind, Meer?)",
+     "src": "signal",
+     "conf": 0.4
+    },
+    {
+     "id": "c0011",
+     "t": 32.04,
+     "dur": 8.0,
+     "effect": "wind",
+     "level": 0.67,
+     "from": -6,
+     "why": "Schnelle Vorwärtsbewegung",
+     "src": "signal",
+     "conf": 0.8
+    },
+    {
+     "id": "c0012",
+     "t": 40.04,
+     "dur": 4.0,
+     "effect": "wind",
+     "level": 0.61,
+     "from": 46,
+     "why": "Schnelle Vorwärtsbewegung",
+     "src": "signal",
+     "conf": 0.8
+    },
+    {
+     "id": "c0013",
+     "t": 44.04,
+     "dur": 5.88,
+     "effect": "wind",
+     "level": 0.67,
+     "from": 1,
+     "why": "Schnelle Vorwärtsbewegung",
+     "src": "signal",
+     "conf": 0.8
+    }
+   ],
+   "sound_notes": [],
+   "sheet": "scene-0003.jpg"
+  },
+  {
+   "scene": 4,
+   "start": 50.0,
+   "end": 64.0,
+   "stills_at": [
+    51.17,
+    53.5,
+    55.83,
+    58.17,
+    60.5,
+    62.83
+   ],
+   "candidates": [
+    {
+     "id": "c0014",
+     "t": 53.95,
+     "dur": 0.4,
+     "effect": "hit",
+     "level": 0.95,
+     "why": "Schlagartiger Knall",
+     "src": "signal",
+     "conf": 0.9
+    },
+    {
+     "id": "c0015",
+     "t": 53.96,
+     "dur": 0.25,
+     "effect": "flash",
+     "level": 0.99,
+     "color": "#fffbb0",
+     "why": "Feuerball",
+     "src": "signal",
+     "conf": 0.75
+    },
+    {
+     "id": "c0016",
+     "t": 53.99,
+     "dur": 2.12,
+     "effect": "rumble",
+     "level": 0.86,
+     "why": "Tiefbass",
+     "src": "signal",
+     "conf": 0.9
+    },
+    {
+     "id": "c0017",
+     "t": 63.95,
+     "dur": 0.4,
+     "effect": "hit",
+     "level": 0.96,
+     "why": "Bass im festen Takt, vermutlich Musik",
+     "src": "signal",
+     "conf": 0.2
+    },
+    {
+     "id": "c0018",
+     "t": 63.99,
+     "dur": 13.72,
+     "effect": "rumble",
+     "level": 0.87,
+     "why": "Bass im festen Takt, vermutlich Musik",
+     "src": "signal",
+     "conf": 0.2
+    }
+   ],
+   "sound_notes": [],
+   "sheet": "scene-0004.jpg"
+  },
+  {
+   "scene": 5,
+   "start": 64.0,
+   "end": 71.21,
+   "stills_at": [
+    64.6,
+    65.8,
+    67.0,
+    68.2,
+    69.41,
+    70.61
+   ],
+   "candidates": [
+    {
+     "id": "c0017",
+     "t": 63.95,
+     "dur": 0.4,
+     "effect": "hit",
+     "level": 0.96,
+     "why": "Bass im festen Takt, vermutlich Musik",
+     "src": "signal",
+     "conf": 0.2
+    },
+    {
+     "id": "c0018",
+     "t": 63.99,
+     "dur": 13.72,
+     "effect": "rumble",
+     "level": 0.87,
+     "why": "Bass im festen Takt, vermutlich Musik",
+     "src": "signal",
+     "conf": 0.2
+    }
+   ],
+   "sound_notes": [],
+   "sheet": "scene-0005.jpg"
+  },
+  {
+   "scene": 6,
+   "start": 71.21,
+   "end": 78.0,
+   "stills_at": [
+    71.77,
+    72.91,
+    74.04,
+    75.17,
+    76.3,
+    77.43
+   ],
+   "candidates": [
+    {
+     "id": "c0018",
+     "t": 63.99,
+     "dur": 13.72,
+     "effect": "rumble",
+     "level": 0.87,
+     "why": "Bass im festen Takt, vermutlich Musik",
+     "src": "signal",
+     "conf": 0.2
+    }
+   ],
+   "sound_notes": [],
+   "sheet": "scene-0006.jpg"
+  },
+  {
+   "scene": 7,
+   "start": 78.0,
+   "end": 90.0,
+   "stills_at": [
+    79.0,
+    81.0,
+    83.0,
+    85.0,
+    87.0,
+    89.0
+   ],
+   "candidates": [
+    {
+     "id": "c0019",
+     "t": 82.13,
+     "dur": 1.4,
+     "effect": "wind",
+     "level": 0.69,
+     "from": "left",
+     "to": "right",
+     "why": "Etwas rast vorbei",
+     "src": "signal",
+     "conf": 0.85
+    },
+    {
+     "id": "c0020",
+     "t": 86.61,
+     "dur": 1.4,
+     "effect": "wind",
+     "level": 0.69,
+     "from": "right",
+     "to": "left",
+     "why": "Etwas rast vorbei",
+     "src": "signal",
+     "conf": 0.85
+    }
+   ],
+   "sound_notes": [],
+   "sheet": "scene-0007.jpg"
+  }
+ ]
+}
