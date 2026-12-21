@@ -209,9 +209,9 @@ class FakeHome:
 
 class EndToEnd(unittest.TestCase):
     room = {"size": {"w": 4, "d": 5}, "seats": [{"x": 2, "y": 3}], "limits": {}, "devices": [
-        {"id": "l", "type": "bulb", "name": "Lampe", "x": 2, "y": 1, "via": "ha", "target": "light.l"},
-        {"id": "f", "type": "fan", "name": "Ventilator", "x": 2, "y": 1, "via": "ha", "target": "fan.f"},
-        {"id": "h", "type": "heater", "name": "Heizer", "x": 2, "y": 1, "via": "ha", "target": "switch.h"}]}
+        {"id": "l", "type": "bulb", "name": "Lamp", "x": 2, "y": 1, "via": "ha", "target": "light.l"},
+        {"id": "f", "type": "fan", "name": "Fan", "x": 2, "y": 1, "via": "ha", "target": "fan.f"},
+        {"id": "h", "type": "heater", "name": "Heater", "x": 2, "y": 1, "via": "ha", "target": "switch.h"}]}
 
     def play(self, home, script, doc, title=None):
         stop, said = threading.Event(), []
@@ -250,17 +250,17 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual([s for _, s, e in home.calls if e == "fan.f"][-1], "fan.turn_off")
         self.assertLess(abs([p for p, s, e in home.calls if s == "fan.set_percentage"][0] - 201.5), 0.8)
         self.assertFalse([c for c in home.calls if c[2] == "switch.h"])      # heaters need a watchdog first
-        self.assertTrue(any("Heizer" in t for t in said))
+        self.assertTrue(any("Heater" in t for t in said))
 
     def test_netflix_without_title_does_nothing_but_explains(self):
         home = FakeHome()
         said = self.play(home, lambda: time.sleep(0.8), film("Testfilm", cues.event(0, 50, "wind", 1)))
         self.assertEqual(home.calls, [])
-        self.assertTrue(any("verrät den Titel nicht" in t for t in said), said)
+        self.assertTrue(any("does not reveal the title" in t for t in said), said)
 
     def test_youtube_title_starts_by_itself(self):
         home = FakeHome()
-        home.app, home.meta = "com.teamsmart.smarttube", "Testfilm, Irgendein Kanal • 5 Aufrufe, null"
+        home.app, home.meta = "com.teamsmart.smarttube", "Testfilm, Some channel • 5 views, null"
         self.play(home, lambda: time.sleep(1.0), film("Testfilm", cues.event(0, 50, "wind", 1)))
         self.assertIn("fan.set_percentage", [s for _, s, _ in home.calls])
         self.assertEqual(home.calls[-1][1], "fan.turn_off")

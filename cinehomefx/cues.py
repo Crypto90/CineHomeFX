@@ -6,18 +6,18 @@ from . import FORMAT
 
 EFFECTS = {
     "wind": "Wind",
-    "hit": "Schlag",
-    "rumble": "Grollen",
-    "flash": "Blitz",
-    "glow": "Lichtstimmung",
-    "dark": "Dunkelheit",
-    "mist": "Nebel",
-    "spray": "Wasserspritzer",
-    "warmth": "Wärme",
-    "cool": "Kälte",
-    "scent": "Duft",
-    "tilt": "Neigung",
-    "clear": "Luft klären",
+    "hit": "Impact",
+    "rumble": "Rumble",
+    "flash": "Flash",
+    "glow": "Light mood",
+    "dark": "Darkness",
+    "mist": "Mist",
+    "spray": "Water spray",
+    "warmth": "Heat",
+    "cool": "Cold",
+    "scent": "Scent",
+    "tilt": "Tilt",
+    "clear": "Clearing the air",
 }
 
 # Degrees around the viewer: 0 = screen, 90 = right, 180 = behind, -90 = left.

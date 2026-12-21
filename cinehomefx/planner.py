@@ -179,29 +179,29 @@ def validate(room):
     """Complain in plain words about a room profile that cannot work."""
     def number(value, low, high, what):
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not low <= value <= high:
-            raise ValueError(f"{what} muss eine Zahl zwischen {low} und {high} sein")
+            raise ValueError(f"{what} must be a number between {low} and {high}")
     if not isinstance(room, dict) or not isinstance(room.get("size"), dict):
-        raise ValueError("Dem Raum fehlt die Größe")
-    number(room["size"].get("w"), 1, 30, "Die Breite")
-    number(room["size"].get("d"), 1, 30, "Die Tiefe")
+        raise ValueError("The room has no size")
+    number(room["size"].get("w"), 1, 30, "The width")
+    number(room["size"].get("d"), 1, 30, "The depth")
     if not isinstance(room.get("seats"), list) or not room["seats"]:
-        raise ValueError("Der Raum braucht mindestens einen Sitzplatz")
+        raise ValueError("The room needs at least one seat")
     for where in room["seats"] + [d for d in room.get("devices", []) if isinstance(d, dict)]:
-        number(where.get("x") if isinstance(where, dict) else None, 0, room["size"]["w"], "Jede Position (x)")
-        number(where.get("y"), 0, room["size"]["d"], "Jede Position (y)")
+        number(where.get("x") if isinstance(where, dict) else None, 0, room["size"]["w"], "Every position (x)")
+        number(where.get("y"), 0, room["size"]["d"], "Every position (y)")
     if not isinstance(room.get("devices"), list):
-        raise ValueError("Dem Raum fehlt die Geräteliste")
+        raise ValueError("The room has no list of devices")
     seen = set()
     for d in room["devices"]:
         if not isinstance(d, dict) or d.get("type") not in CATALOG:
-            raise ValueError(f"Unbekannter Gerätetyp: {d.get('type') if isinstance(d, dict) else d!r}")
+            raise ValueError(f"Unknown device type: {d.get('type') if isinstance(d, dict) else d!r}")
         if not isinstance(d.get("id"), str) or not d["id"] or d["id"] in seen:
-            raise ValueError("Jedes Gerät braucht eine eigene Kennung")
+            raise ValueError("Every device needs an id of its own")
         seen.add(d["id"])
     for effect, factor in (room.get("strength") or {}).items():
         if effect not in EFFECTS:
-            raise ValueError(f"Unbekannter Effekt bei der Stärke: {effect}")
-        number(factor, 0, 2, f"Die Stärke für {EFFECTS[effect]}")
+            raise ValueError(f"Unknown effect in strength: {effect}")
+        number(factor, 0, 2, f"The strength for {EFFECTS[effect].lower()}")
     return room
 
 
@@ -223,7 +223,7 @@ def plan(doc, room):
             for other, share, color in STAND_INS.get(cue["effect"], []):
                 if strength.get(other, 1.0) <= 0:
                     continue                         # no orange light as a stand-in if light moods are off
-                got, _ = use(room, devices, cue, other, level * share, color, f"Ersatz für {EFFECTS[cue['effect']]}: {cue.get('why', '')}")
+                got, _ = use(room, devices, cue, other, level * share, color, f"Stand-in for {EFFECTS[cue['effect']].lower()}: {cue.get('why', '')}")
                 if got > 0.05:
                     how, felt = "stand-in", STAND_IN_WORTH
                     break
@@ -233,7 +233,7 @@ def plan(doc, room):
         results[cue["id"]] = {"how": how, "felt": round(felt, 2)}
     scents = [c for c in cues if c["effect"] == "scent" and results[c["id"]]["how"] == "ok"]
     for c in scents:                    # scent has to leave again before the next scene
-        use(room, devices, {"id": c["id"], "t": c["t"] + c["dur"] + 1, "dur": 30.0}, "clear", 1.0, None, "Duft wieder aus der Luft filtern")
+        use(room, devices, {"id": c["id"], "t": c["t"] + c["dur"] + 1, "dur": 30.0}, "clear", 1.0, None, "Filtering the scent out of the air again")
     out = []
     for dev in devices:
         out.append({"id": dev["id"], "bearing": bearing(room, dev), "spin_up": dev["spin_up"], "spin_down": dev["spin_down"],
@@ -249,12 +249,12 @@ def advice(doc, room, top=3):
     w, d = room["size"]["w"], room["size"]["d"]
     x = sum(s["x"] for s in room["seats"]) / len(room["seats"])
     y = sum(s["y"] for s in room["seats"]) / len(room["seats"])
-    spots = {"vorne": (x, max(0.3, y - 2.3)), "links": (0.3, y), "rechts": (w - 0.3, y), "hinten": (x, d - 0.2)}
+    spots = {"front": (x, max(0.3, y - 2.3)), "left": (0.3, y), "right": (w - 0.3, y), "back": (x, d - 0.2)}
     best = {}
     for kind, info in CATALOG.items():
         directed = "wind" in info["provides"] and info["provides"]["wind"] >= 0.3 and not info.get("above")
         at_seat = {"rumble", "tilt"} & set(info["provides"])
-        for where, (px, py) in (spots if directed else {"": (x, y + 0.35) if at_seat else spots["vorne"]}).items():
+        for where, (px, py) in (spots if directed else {"": (x, y + 0.35) if at_seat else spots["front"]}).items():
             trial = {"id": "_trial", "type": kind, "x": px, "y": py}
             gain = plan(doc, {**room, "devices": room["devices"] + [trial]})["coverage"] - now
             key = tuple(sorted(info["provides"]))       # similar devices compete for one slot

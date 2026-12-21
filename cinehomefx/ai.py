@@ -105,7 +105,7 @@ def prepare(path, folder, scenes, candidates, notes, progress=lambda done, total
         sheet(path, s["stills_at"], os.path.join(folder, s["sheet"]))
         progress(s["scene"], len(described))
     with open(os.path.join(folder, "request.json"), "w", encoding="utf-8") as f:
-        json.dump({"brief": BRIEF.format(language="German"), "answer_schema": SCHEMA, "scenes": described}, f, ensure_ascii=False, indent=1)
+        json.dump({"brief": BRIEF.format(language="English"), "answer_schema": SCHEMA, "scenes": described}, f, ensure_ascii=False, indent=1)
     return described
 
 
@@ -123,7 +123,7 @@ def ask(folder, described, client=None, progress=lambda done, total: None):
             content.append({"type": "text", "text": json.dumps({x: y for x, y in s.items() if x != "sheet"}, ensure_ascii=False)})
             content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}})
         reply = client.beta.messages.create(
-            model=MODEL, max_tokens=16000, system=BRIEF.format(language="German"),
+            model=MODEL, max_tokens=16000, system=BRIEF.format(language="English"),
             betas=["server-side-fallback-2026-07-01"], fallbacks="default",   # violent scenes may be declined
             output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
             messages=[{"role": "user", "content": content}])

@@ -3,38 +3,38 @@
   {
    "effect": "flash",
    "t": 15.0,
-   "why": "Blitz"
+   "why": "Lightning"
   },
   {
    "effect": "flash",
    "t": 21.5,
-   "why": "Blitz"
+   "why": "Lightning"
   },
   {
    "effect": "flash",
    "t": 27.0,
-   "why": "Blitz"
+   "why": "Lightning"
   },
   {
    "effect": "rumble",
    "t": 16.3,
-   "why": "Donner"
+   "why": "Thunder"
   },
   {
    "effect": "rumble",
    "t": 22.5,
-   "why": "Donner"
+   "why": "Thunder"
   },
   {
    "effect": "rumble",
    "t": 27.6,
-   "why": "Donner"
+   "why": "Thunder"
   },
   {
    "effect": "wind",
    "t": 32.0,
    "dur": 18.0,
-   "why": "Flug"
+   "why": "Flight"
   },
   {
    "effect": "flash",
@@ -51,14 +51,14 @@
    "t": 82.0,
    "dur": 1.5999999999999943,
    "from": -90,
-   "why": "Vorbeifahrt"
+   "why": "Drive-by"
   },
   {
    "effect": "wind",
    "t": 86.5,
    "dur": 1.5999999999999943,
    "from": 90,
-   "why": "Vorbeifahrt"
+   "why": "Drive-by"
   }
  ],
  "quiet": [

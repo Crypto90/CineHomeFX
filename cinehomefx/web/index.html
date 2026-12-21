@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CineHomeFX Vorschau</title>
+<title>CineHomeFX preview</title>
 <style>
 :root {
   color-scheme: dark;
@@ -99,18 +99,18 @@ input[type=range] { width: 100%; accent-color: var(--good); margin: 0; }
 <body>
 <header>
   <h1>CineHomeFX<span id="title"></span></h1>
-  <div class="cover push" title="Anteil der Effekte, der mit diesen Geräten wirklich ankommt"><b id="pct">–</b><div><i id="pctbar"></i></div><span>vom Film spürbar</span></div>
-  <select id="rooms" aria-label="Raumprofil"></select>
-  <button id="save">Raum speichern</button><button id="copy">Als neuen Raum speichern</button><span id="note" role="status"></span>
+  <div class="cover push" title="Share of the effects that really arrives with these devices"><b id="pct">–</b><div><i id="pctbar"></i></div><span>of the film can be felt</span></div>
+  <select id="rooms" aria-label="Room profile"></select>
+  <button id="save">Save room</button><button id="copy">Save as new room</button><span id="note" role="status"></span>
 </header>
 <main>
   <div class="col">
     <video id="film" src="/media" controls playsinline preload="auto"></video>
     <section>
       <div class="head">
-        <h2>Zeitleiste</h2>
-        <div class="tabs" role="group" aria-label="Ansicht"><button data-view="cues" aria-pressed="true">Effekte</button><button data-view="devices" aria-pressed="false">Geräte</button></div>
-        <select id="span" class="push" aria-label="Ausschnitt"><option value="0">Ganzer Film</option><option value="300">5 Minuten</option><option value="60">1 Minute</option><option value="15">15 Sekunden</option></select>
+        <h2>Timeline</h2>
+        <div class="tabs" role="group" aria-label="View"><button data-view="cues" aria-pressed="true">Effects</button><button data-view="devices" aria-pressed="false">Devices</button></div>
+        <select id="span" class="push" aria-label="Time span"><option value="0">Whole film</option><option value="300">5 minutes</option><option value="60">1 minute</option><option value="15">15 seconds</option></select>
       </div>
       <div id="lanes"></div>
       <p id="why"></p>
@@ -119,24 +119,24 @@ input[type=range] { width: 100%; accent-color: var(--good); margin: 0; }
   </div>
   <div class="col">
     <section>
-      <div class="head"><h2>Raum</h2><span id="now" class="push"></span></div>
-      <canvas id="room" aria-label="Raum von oben. Geräte und Sitzplätze lassen sich mit der Maus verschieben, das Ausgewählte auch mit den Pfeiltasten."></canvas>
+      <div class="head"><h2>Room</h2><span id="now" class="push"></span></div>
+      <canvas id="room" aria-label="Room from above. Devices and seats can be moved with the mouse, the selected one also with the arrow keys."></canvas>
       <div class="setup">
-        <label>Name des Raums<input id="rname" maxlength="60"></label>
-        <label>Breite in m<input id="rw" type="number" min="1" max="30" step="0.1"></label>
-        <label>Tiefe in m<input id="rd" type="number" min="1" max="30" step="0.1"></label>
-        <div><span class="lab">Sitzplätze</span><div class="seats"><button id="seatless" aria-label="Sitzplatz entfernen">−</button><output id="seatn"></output><button id="seatmore" aria-label="Sitzplatz hinzufügen">+</button></div></div>
+        <label>Room name<input id="rname" maxlength="60"></label>
+        <label>Width in m<input id="rw" type="number" min="1" max="30" step="0.1"></label>
+        <label>Depth in m<input id="rd" type="number" min="1" max="30" step="0.1"></label>
+        <div><span class="lab">Seats</span><div class="seats"><button id="seatless" aria-label="Remove a seat">−</button><output id="seatn"></output><button id="seatmore" aria-label="Add a seat">+</button></div></div>
       </div>
     </section>
     <section>
-      <details><summary><h2>Stärke der Effekte</h2><small id="strengthnote"></small></summary><div class="strength" id="strength"></div></details>
+      <details><summary><h2>Effect strength</h2><small id="strengthnote"></small></summary><div class="strength" id="strength"></div></details>
     </section>
     <section>
-      <div class="head"><h2>Geräte</h2><select id="add" class="push" aria-label="Gerät hinzufügen"></select></div>
+      <div class="head"><h2>Devices</h2><select id="add" class="push" aria-label="Add a device"></select></div>
       <ul id="devices"></ul>
     </section>
     <section>
-      <div class="head"><h2>Das bringt bei diesem Film als Nächstes am meisten</h2></div>
+      <div class="head"><h2>What would add the most to this film next</h2></div>
       <ul id="tips"></ul>
     </section>
   </div>
@@ -162,7 +162,7 @@ const post = async (path, body) => {
 const picked = () => selected?.startsWith?.("seat:") ? room.seats[+selected.slice(5)] : room?.devices.find(d => d.id === selected);
 const driverOf = via => state.drivers[state.connections[via] ?? via];
 function touch(replanning = true) {
-  dirty = true; $("save").textContent = "Raum speichern •";
+  dirty = true; $("save").textContent = "Save room •";
   if (replanning) replan();
 }
 
@@ -177,7 +177,7 @@ async function replan() {
     $("pct").textContent = Math.round(plan.coverage * 100) + " %";
     $("pctbar").style.width = plan.coverage * 100 + "%";
     drawLanes();
-  } catch (e) { $("note").textContent = "Plan nicht berechnet: " + e.message; }
+  } catch (e) { $("note").textContent = "Could not work out the plan: " + e.message; }
   busy = false;
   if (again) { again = false; replan(); }
   clearTimeout(tipTimer);
@@ -207,10 +207,10 @@ function feel(id, t) {
 async function tips() {
   const list = await post("/api/advice", room).catch(() => []);
   $("tips").replaceChildren(...(list.length ? list.map(a => {
-    const b = el("button", {textContent: "Ausprobieren"});
+    const b = el("button", {textContent: "Try it"});
     b.onclick = () => addDevice(a.type, a.x, a.y);
     return el("li", {}, el("b", {textContent: `+${Math.max(1, Math.round(a.gain * 100))} %`}), el("span", {textContent: a.label + (a.where ? `, ${a.where}` : "")}), b);
-  }) : [el("li", {textContent: "Für diesen Film ist der Raum komplett."})]));
+  }) : [el("li", {textContent: "This room is complete for this film."})]));
 }
 
 /* ---------- timeline ---------- */
@@ -234,7 +234,7 @@ function drawLanes() {
   };
   const inside = (f, t) => t > a && f < b;
   if (state.doc.scenes) {
-    const l = lane("Szene", state.doc.scenes.filter(s => inside(s.t, s.end)).map(s => {
+    const l = lane("Scene", state.doc.scenes.filter(s => inside(s.t, s.end)).map(s => {
       const n = el("div", {textContent: s.setting, title: s.setting});
       n.style.cssText = `left:${pos(s.t)}%;width:${(s.end - s.t) / (b - a) * 100}%`;
       return n;
@@ -242,7 +242,7 @@ function drawLanes() {
     l.className = "lane scenes";
   }
   if (view === "cues") {
-    const HOW = {"ok": "", "stand-in": "Ersatz: ", "missing": "Gerät fehlt: ", "slow": "Geräte zu träge: ", "off": "Aus Sicherheitsgründen aus: "};
+    const HOW = {"ok": "", "stand-in": "Stand-in: ", "missing": "Device missing: ", "slow": "Devices too slow: ", "off": "Switched off: "};
     for (const fx of Object.keys(state.effects)) {
       const mine = state.doc.events.filter(e => e.effect === fx);
       if (mine.length) lane(state.effects[fx], mine.filter(e => inside(e.t, e.t + e.dur)).map(e => {
@@ -254,14 +254,14 @@ function drawLanes() {
     for (const d of plan.devices) {
       const me = room.devices.find(x => x.id === d.id);
       if (me) lane(me.name, d.steps.filter(s => inside(s.from, s.to)).map(s =>
-        bar(s.from, s.to, s.color ?? COLOR[s.effect], s.value, "", `${clock(s.from)}  ${me.name} auf ${Math.round(s.value * 100)} % für ${state.effects[s.effect]}. ${s.note}`)));
+        bar(s.from, s.to, s.color ?? COLOR[s.effect], s.value, "", `${clock(s.from)}  ${me.name} at ${Math.round(s.value * 100)} % for ${state.effects[s.effect].toLowerCase()}. ${s.note}`)));
     }
   }
   const head = el("div", {id: "head"});
   box.replaceChildren(...kids, head);
   $("legend").replaceChildren(...(view === "cues"
-    ? [["ok", "kommt an"], ["stand-in", "Ersatz"], ["missing", "fehlt, zu träge oder abgeschaltet"]].map(([c, t]) => el("span", {}, el("i", {}, el("div", {className: "bar " + c})), t))
-    : [el("span", {textContent: "Balken zeigen, wann geschaltet wird. Träge Geräte starten vor dem Effekt."})]));
+    ? [["ok", "arrives"], ["stand-in", "stand-in"], ["missing", "missing, too slow or switched off"]].map(([c, t]) => el("span", {}, el("i", {}, el("div", {className: "bar " + c})), t))
+    : [el("span", {textContent: "Bars show when devices switch. Slow devices start before the effect."})]));
 }
 function seek(e) {
   const r = e.currentTarget.getBoundingClientRect();
@@ -272,7 +272,7 @@ function seek(e) {
 function listDevices() {
   $("devices").replaceChildren(...room.devices.map(d => {
     const on = el("input", {type: "checkbox", checked: d.enabled !== false});
-    on.setAttribute("aria-label", `${d.name} verwenden`);
+    on.setAttribute("aria-label", `Use ${d.name}`);
     on.onchange = () => { d.enabled = on.checked; touch(); };
     const pick = el("button", {}, el("strong", {textContent: d.name}), el("small", {id: "s-" + d.id, textContent: info(d).label}));
     pick.setAttribute("aria-expanded", selected === d.id);
@@ -284,35 +284,35 @@ function listDevices() {
       name.oninput = () => { d.name = name.value; pick.firstChild.textContent = name.value; touch(false); };
       const via = el("select"), target = el("input", {value: d.target ?? ""}), list = el("datalist", {id: "targets-" + d.id}), hint = el("p");
       target.setAttribute("list", list.id);
-      const own = el("optgroup", {label: "Verbindungen aus dem Setup"}), direct = el("optgroup", {label: "Direkt, ohne Zentrale"}), need = el("optgroup", {label: "Braucht einen Eintrag im Setup"});
+      const own = el("optgroup", {label: "Connections from the setup"}), direct = el("optgroup", {label: "Direct, without a hub"}), need = el("optgroup", {label: "Needs an entry in the setup"});
       const connected = new Set(Object.values(state.connections));
       for (const [n, type] of Object.entries(state.connections)) own.append(el("option", {value: n, textContent: `${n}: ${state.drivers[type].label}`}));
       for (const [n, dr] of Object.entries(state.drivers)) {
         if (!dr.needs_connection) direct.append(el("option", {value: n, textContent: dr.label}));
         else if (!connected.has(n)) need.append(el("option", {value: n, textContent: dr.label, disabled: true}));
       }
-      via.append(el("option", {value: "", textContent: "nicht angeschlossen"}), ...[own, direct, need].filter(g => g.children.length));
-      if (d.via && ![...via.options].some(o => o.value === d.via)) via.append(el("option", {value: d.via, textContent: `${d.via} (steht nicht im Setup)`}));
+      via.append(el("option", {value: "", textContent: "not connected"}), ...[own, direct, need].filter(g => g.children.length));
+      if (d.via && ![...via.options].some(o => o.value === d.via)) via.append(el("option", {value: d.via, textContent: `${d.via} (not in the setup)`}));
       via.value = d.via ?? "";
       const suggest = async () => {
         const dr = driverOf(d.via);
         target.placeholder = dr?.target ?? "";
-        hint.textContent = !d.via ? "Ohne Anbindung wird das Gerät geplant und angezeigt, aber nie geschaltet." : dr ? `Ziel: ${dr.target}` : "";
+        hint.textContent = !d.via ? "Without a connection the device is planned and shown, but never switched." : dr ? `Target: ${dr.target}` : "";
         list.replaceChildren();
         if (!d.via) return;
-        if (d.via === "govee") hint.textContent = "Suche Govee-Geräte im Heimnetz …";
+        if (d.via === "govee") hint.textContent = "Searching for Govee devices on the home network …";
         const found = await fetch(`/api/targets?via=${encodeURIComponent(d.via)}&type=${encodeURIComponent(d.type)}`).then(r => r.json()).catch(() => []);
         if (selected !== d.id) return;
         list.replaceChildren(...found.map(f => el("option", {value: f.value, label: f.label})));
-        hint.textContent = (dr ? `Ziel: ${dr.target}. ` : "") + (found.length ? `${found.length} Vorschläge beim Tippen.` : "");
+        hint.textContent = (dr ? `Target: ${dr.target}. ` : "") + (found.length ? `${found.length} suggestions as you type.` : "");
       };
       via.onchange = () => { d.via = via.value; touch(false); suggest(); };
       target.oninput = () => { d.target = target.value; touch(false); };
-      const del = el("button", {textContent: "Entfernen"});
+      const del = el("button", {textContent: "Remove"});
       del.onclick = () => { room.devices = room.devices.filter(x => x !== d); selected = null; listDevices(); touch(); };
-      const i = info(d), kind = {onoff: "nur an und aus", steps: `${i.steps?.length} Stufen`, level: "stufenlos"}[i.control];
-      li.append(el("div", {className: "edit"}, el("label", {}, "Name", name), el("label", {}, "Anbindung", via), el("label", {}, "Ziel", target), list, hint,
-        el("p", {textContent: `${Object.keys(i.provides).map(x => state.effects[x]).join(", ")}; ${kind}; Anlauf ${i.spin_up} s${d.live_audio ? "; läuft über den Basskanal" : ""}${i.follows_picture ? "; folgt dem TV-Bild und wird nie geschaltet" : ""}`}), del));
+      const i = info(d), kind = {onoff: "on and off only", steps: `${i.steps?.length} steps`, level: "continuous"}[i.control];
+      li.append(el("div", {className: "edit"}, el("label", {}, "Name", name), el("label", {}, "Connection", via), el("label", {}, "Target", target), list, hint,
+        el("p", {textContent: `${Object.keys(i.provides).map(x => state.effects[x]).join(", ")}; ${kind}; start-up ${i.spin_up} s${d.live_audio ? "; runs off the bass channel" : ""}${i.follows_picture ? "; follows the TV picture and is never switched" : ""}`}), del));
       suggest();
     }
     return li;
@@ -332,16 +332,16 @@ function fillSetup() {
   $("rname").value = room.name ?? ""; $("rw").value = room.size.w; $("rd").value = room.size.d; $("seatn").textContent = room.seats.length;
   $("seatless").disabled = room.seats.length < 2;
   const s = room.strength ?? {}, changed = Object.keys(s).length;
-  $("strengthnote").textContent = changed ? `${changed} geändert` : "alles auf 100 %";
+  $("strengthnote").textContent = changed ? `${changed} changed` : "all at 100 %";
   $("strength").replaceChildren(...Object.entries(state.effects).filter(([fx]) => fx !== "clear").flatMap(([fx, label]) => {
     const range = el("input", {type: "range", min: 0, max: 150, step: 10, value: Math.round((s[fx] ?? 1) * 100), id: "st-" + fx});
-    const out = el("output", {textContent: range.value === "0" ? "aus" : range.value + " %"});
+    const out = el("output", {textContent: range.value === "0" ? "off" : range.value + " %"});
     range.oninput = () => {
-      out.textContent = range.value === "0" ? "aus" : range.value + " %";
+      out.textContent = range.value === "0" ? "off" : range.value + " %";
       room.strength = {...room.strength, [fx]: range.value / 100};
       if (range.value === "100") delete room.strength[fx];
       const n = Object.keys(room.strength).length;
-      $("strengthnote").textContent = n ? `${n} geändert` : "alles auf 100 %";
+      $("strengthnote").textContent = n ? `${n} changed` : "all at 100 %";
       touch();
     };
     const name = el("label", {textContent: label}); name.htmlFor = range.id;
@@ -488,7 +488,7 @@ function tick(ts) {
 }
 function enter(id) {
   roomId = id; room = structuredClone(state.rooms[id]); selected = null; puffs = []; dirty = false;
-  $("save").textContent = "Raum speichern";
+  $("save").textContent = "Save room";
   $("rooms").value = id; listDevices(); fillSetup(); return replan();
 }
 
@@ -497,7 +497,7 @@ function enter(id) {
   $("title").textContent = state.doc.title;
   $("rooms").replaceChildren(...Object.entries(state.rooms).map(([id, r]) => el("option", {value: id, textContent: r.name})));
   $("rooms").onchange = e => enter(e.target.value);
-  $("add").replaceChildren(el("option", {value: "", textContent: "Gerät hinzufügen"}), ...Object.entries(state.catalog).map(([id, c]) => el("option", {value: id, textContent: c.label})));
+  $("add").replaceChildren(el("option", {value: "", textContent: "Add a device"}), ...Object.entries(state.catalog).map(([id, c]) => el("option", {value: id, textContent: c.label})));
   $("add").onchange = e => { if (e.target.value) addDevice(e.target.value); e.target.value = ""; };
   $("span").onchange = e => { span = +e.target.value; drawLanes(); };
   for (const b of document.querySelectorAll("[data-view]")) b.onclick = () => { view = b.dataset.view; document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawLanes(); };
@@ -505,17 +505,17 @@ function enter(id) {
     try {
       await post("/api/rooms/" + id, room);
       const isNew = !state.rooms[id];
-      state.rooms[id] = structuredClone(room); roomId = id; dirty = false; $("save").textContent = "Raum speichern";
+      state.rooms[id] = structuredClone(room); roomId = id; dirty = false; $("save").textContent = "Save room";
       if (isNew) $("rooms").append(el("option", {value: id}));
       [...$("rooms").options].find(o => o.value === id).textContent = room.name || id;
-      $("rooms").value = id; $("note").textContent = "Gespeichert";
-    } catch (e) { $("note").textContent = "Nicht gespeichert: " + e.message; }
+      $("rooms").value = id; $("note").textContent = "Saved";
+    } catch (e) { $("note").textContent = "Not saved: " + e.message; }
     setTimeout(() => $("note").textContent = "", 4000);
   };
   $("save").onclick = () => store(roomId);
   $("copy").onclick = () => {
-    const base = (room.name || "raum").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 34) || "raum";
+    const base = (room.name || "room").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 34) || "room";
     let id = base, n = 2;
     while (state.rooms[id]) id = `${base}-${n++}`;       // never overwrite another room
     store(id);
@@ -534,7 +534,7 @@ function enter(id) {
     selected = null; fillSetup(); touch();
   };
   addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
-  await enter(state.rooms["mein-kino"] ? "mein-kino" : Object.keys(state.rooms)[0]);
+  await enter(state.rooms["my-cinema"] ? "my-cinema" : Object.keys(state.rooms)[0]);
   requestAnimationFrame(tick);
 })();
 </script>

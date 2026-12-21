@@ -1,5 +1,5 @@
 {
-  "name": "Einstieg: eine Steckdose, eine Lampe",
+  "name": "Starter: one smart plug, one lamp",
   "size": {
     "w": 4.0,
     "d": 4.5
@@ -19,7 +19,7 @@
     {
       "id": "fan1",
       "type": "fan_plug",
-      "name": "Standventilator",
+      "name": "Pedestal fan",
       "x": 1.0,
       "y": 0.7,
       "via": "shelly",
@@ -28,7 +28,7 @@
     {
       "id": "lamp1",
       "type": "bulb",
-      "name": "Stehlampe",
+      "name": "Floor lamp",
       "x": 3.4,
       "y": 0.6,
       "via": "wled",

@@ -125,13 +125,13 @@ def judge(observations):
             clock.observe(0, 0, uptime, s)
         here = clock.at(0) if s["state"] == PLAYING else s["position"] / 1000
         if s["position"] < 0 or (s["state"] == PLAYING and s["speed"] == 0):
-            where = "keine Position (Live-Sender?)"
+            where = "no position (live channel?)"
         elif here is None:
-            where = f"letzte Meldung {s['position'] / 1000:.1f} s, Geräteuhr fehlt"
+            where = f"last report {s['position'] / 1000:.1f} s, device clock missing"
         else:
-            where = f"Position {int(here // 3600)}:{int(here % 3600 // 60):02d}:{here % 60:04.1f}"
+            where = f"position {int(here // 3600)}:{int(here % 3600 // 60):02d}:{here % 60:04.1f}"
             if s["position"] == 0:
-                where += " (gezählt ab 0, stimmt nur, wenn von vorne gestartet wurde)"
-        title = f"Titel „{s['title']}“" + (f" / „{s['subtitle']}“" if s["subtitle"] else "") if s["title"] else "kein Titel"
-        out.append(f"{app_name(app)}: {'läuft' if s['state'] == PLAYING else 'pausiert'}, {title}, {where}")
+                where += " (counted from 0, only right if playback started at the beginning)"
+        title = f"title \"{s['title']}\"" + (f" / \"{s['subtitle']}\"" if s["subtitle"] else "") if s["title"] else "no title"
+        out.append(f"{app_name(app)}: {'playing' if s['state'] == PLAYING else 'paused'}, {title}, {where}")
     return out

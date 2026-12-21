@@ -25,12 +25,12 @@ CLUB = (64.0, 78.0)
 PASSES = [(82.0, 83.6, -1), (86.5, 88.1, 1)]  # start, end, starting side
 
 TRUTH = [
-    *[{"effect": "flash", "t": t, "why": "Blitz"} for t, _, _ in LIGHTNING],
-    *[{"effect": "rumble", "t": t + d, "why": "Donner"} for t, _, d in LIGHTNING],
-    {"effect": "wind", "t": FLIGHT[0], "dur": FLIGHT[1] - FLIGHT[0], "why": "Flug"},
+    *[{"effect": "flash", "t": t, "why": "Lightning"} for t, _, _ in LIGHTNING],
+    *[{"effect": "rumble", "t": t + d, "why": "Thunder"} for t, _, d in LIGHTNING],
+    {"effect": "wind", "t": FLIGHT[0], "dur": FLIGHT[1] - FLIGHT[0], "why": "Flight"},
     {"effect": "flash", "t": BOOM, "why": "Explosion"},
     {"effect": "hit", "t": BOOM, "why": "Explosion"},
-    *[{"effect": "wind", "t": a, "dur": b - a, "from": side * 90, "why": "Vorbeifahrt"} for a, b, side in PASSES],
+    *[{"effect": "wind", "t": a, "dur": b - a, "from": side * 90, "why": "Drive-by"} for a, b, side in PASSES],
 ]
 QUIET = [(0.0, 11.5), (65.0, 77.5)]  # nothing may be triggered here
 

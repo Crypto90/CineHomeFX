@@ -81,11 +81,11 @@ def adb_dump(host, port=5555):
                 subprocess.run(["adb", "connect", address], capture_output=True, timeout=6)
                 out = subprocess.run(["adb", "-s", address, "shell", android.COMMAND], capture_output=True, text=True, timeout=6)
         except FileNotFoundError:
-            raise ConnectionError("Das Programm adb fehlt (Android Platform Tools installieren)") from None
+            raise ConnectionError("The adb program is missing (install the Android Platform Tools)") from None
         except subprocess.TimeoutExpired:
-            raise ConnectionError(f"{address} antwortet nicht über ADB") from None
+            raise ConnectionError(f"{address} does not answer over ADB") from None
         if out.returncode:
-            raise ConnectionError(f"ADB zu {address}: {out.stderr.strip() or 'keine Verbindung. Am Gerät erlaubt?'}")
+            raise ConnectionError(f"ADB to {address}: {out.stderr.strip() or 'no connection. Allowed on the device?'}")
         return out.stdout
     return dump
 
@@ -107,7 +107,7 @@ class Kodi:
     def call(self, method, **params):
         answer = _json("POST", self.url, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, self.headers)
         if "error" in answer:
-            raise ConnectionError(f"Kodi: {answer['error'].get('message', 'Fehler')}")
+            raise ConnectionError(f"Kodi: {answer['error'].get('message', 'error')}")
         return answer["result"]
 
     def read(self):
@@ -202,7 +202,7 @@ class Mpv:
                             got[wanted[answer["request_id"] - 1]] = answer.get("data")
                 at = (sent + time.monotonic()) / 2
         except OSError as e:
-            raise ConnectionError(f"mpv nicht erreichbar unter {self.path}: {e}") from e
+            raise ConnectionError(f"mpv cannot be reached at {self.path}: {e}") from e
         if got.get("time-pos") is None:
             return None
         playing = not got.get("pause")
@@ -210,12 +210,12 @@ class Mpv:
 
 
 PLAYERS = {
-    "android": "Android TV und Fire TV: Netflix, YouTube, Disney+ ... (host, oder via + device über Home Assistant)",
-    "kodi": "Kodi (url, optional user und secret_env)",
-    "jellyfin": "Jellyfin (url, secret_env mit API-Schlüssel, optional device). Position grob",
-    "plex": "Plex (url, secret_env mit Token, optional device). Position grob",
-    "vlc": "VLC mit Web-Oberfläche (url, secret_env mit Passwort)",
-    "mpv": "mpv mit --input-ipc-server (socket)",
+    "android": "Android TV and Fire TV: Netflix, YouTube, Disney+ ... (host, or via + device through Home Assistant)",
+    "kodi": "Kodi (url, optionally user and secret_env)",
+    "jellyfin": "Jellyfin (url, secret_env with the API key, optionally device). Coarse position",
+    "plex": "Plex (url, secret_env with the token, optionally device). Coarse position",
+    "vlc": "VLC with its web interface (url, secret_env with the password)",
+    "mpv": "mpv with --input-ipc-server (socket)",
 }
 
 
@@ -226,15 +226,15 @@ def make(player, hub, environ=os.environ):
         if player.get("via"):
             connection = hub.connections.get(player["via"])
             if not connection or connection["type"] != "homeassistant" or not player.get("device"):
-                raise ValueError("Android über Home Assistant braucht via (eine Home-Assistant-Verbindung) und device (media_player)")
+                raise ValueError("Android through Home Assistant needs via (a Home Assistant connection) and device (media_player)")
             return Android(home_assistant_dump(connection, player["device"]))
         if not player.get("host"):
-            raise ValueError("Android braucht host (IP-Adresse des Geräts)")
+            raise ValueError("Android needs host (the device's IP address)")
         return Android(adb_dump(player["host"], player.get("port", 5555)))
     if kind == "mpv":
         return Mpv(player["socket"])
     if kind in ("kodi", "jellyfin", "plex", "vlc") and not str(player.get("url", "")).startswith(("http://", "https://")):
-        raise ValueError(f"{kind} braucht url mit http:// oder https://")
+        raise ValueError(f"{kind} needs url with http:// or https://")
     if kind == "kodi":
         return Kodi(player["url"], player.get("user"), secret)
     if kind == "jellyfin":
@@ -243,4 +243,4 @@ def make(player, hub, environ=os.environ):
         return Plex(player["url"], secret, player.get("device"))
     if kind == "vlc":
         return Vlc(player["url"], secret)
-    raise ValueError(f"Unbekannter Player {kind!r}. Bekannt: {', '.join(PLAYERS)}")
+    raise ValueError(f"Unknown player {kind!r}. Known: {', '.join(PLAYERS)}")

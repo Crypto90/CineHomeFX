@@ -32,7 +32,7 @@ def connect(setup_path):
     try:
         return outputs.Hub(setup), names
     except ValueError as e:
-        print(f"Hinweis: {e}. Zielvorschläge aus den Verbindungen gibt es deshalb nicht.", flush=True)
+        print(f"Note: {e}. So there are no target suggestions from the connections.", flush=True)
         return None, names
 
 
@@ -53,7 +53,7 @@ def targets(hub, names, via, kind):
     if kind not in planner.CATALOG:
         return []
     if via == "govee":
-        return [{"value": d["ip"], "label": f'{d.get("sku", "Govee")} unter {d["ip"]}'} for d in outputs.govee_find(3.0) if d.get("ip")]
+        return [{"value": d["ip"], "label": f'{d.get("sku", "Govee")} at {d["ip"]}'} for d in outputs.govee_find(3.0) if d.get("ip")]
     if hub and names.get(via) == "homeassistant":
         c = hub.connections[via]
         try:
@@ -76,7 +76,7 @@ def playable(film):
         return film
     copy = os.path.splitext(film)[0] + ".preview.mp4"
     if not os.path.exists(copy) or os.path.getmtime(copy) < os.path.getmtime(film):
-        print("Kleine Kopie für den Browser erstellen ...", flush=True)
+        print("Making a small copy for the browser ...", flush=True)
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", film, "-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale=854:-2",
                         "-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "2", "-b:a", "128k",
                         "-movflags", "+faststart", "-f", "mp4", copy + ".part"], check=True)
@@ -87,7 +87,7 @@ def playable(film):
 def serve(film, folder, port, setup_path="setup.json"):
     fx = os.path.splitext(film)[0] + ".fx.json"
     if not os.path.exists(fx):
-        raise ValueError(f"{fx} fehlt. Erst: python3 -m cinehomefx analyze {film}")
+        raise ValueError(f"{fx} is missing. First run: python3 -m cinehomefx analyze {film}")
     cues.load(fx)
     film = playable(film)
     hub, names = connect(setup_path)
@@ -178,7 +178,7 @@ def serve(film, folder, port, setup_path="setup.json"):
                 self.reply({"error": f"{type(e).__name__}: {e}"}, status=400)
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"Vorschau: http://localhost:{port}  (Ende mit Strg+C)", flush=True)
+    print(f"Preview: http://localhost:{port}  (stop with Ctrl+C)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -52,7 +52,7 @@ def direct(candidates, verdict=None):
             continue
         cue = {k: v for k, v in c.items() if k != "id"}
         if c["id"] in keep and c["conf"] < KEEP:
-            cue.update(why="Von der KI bestätigt", src="ai")
+            cue.update(why="Confirmed by the AI", src="ai")
         cues.append(cue)
     cues = merge(cues + list(verdict.get("add", ())))
     cues = thin(thin(breathe(cues), "hit", 10, 5), "flash", 10, 8)

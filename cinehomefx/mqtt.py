@@ -32,7 +32,7 @@ class Publisher:
         answer = sock.recv(4)
         if len(answer) < 4 or answer[0] != 0x20 or answer[3] != 0:
             sock.close()
-            raise ConnectionError(f"MQTT-Broker {self.where[0]} lehnt die Anmeldung ab" + (f" (Code {answer[3]})" if len(answer) == 4 else ""))
+            raise ConnectionError(f"MQTT broker {self.where[0]} refuses the login" + (f" (code {answer[3]})" if len(answer) == 4 else ""))
         self.sock = sock
 
     def publish(self, topic, payload):
@@ -47,7 +47,7 @@ class Publisher:
                 except OSError as e:
                     self.close()
                     if attempt == 2:
-                        raise ConnectionError(f"MQTT-Broker {self.where[0]} nicht erreichbar: {e}") from e
+                        raise ConnectionError(f"MQTT broker {self.where[0]} cannot be reached: {e}") from e
 
     def close(self):
         if self.sock is not None:

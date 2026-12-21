@@ -77,14 +77,14 @@ def secret_of(entry, who, environ=os.environ):
     """Secrets never sit in the setup itself: either an environment variable or a file only the owner can read."""
     if entry.get("secret_env"):
         if not environ.get(entry["secret_env"]):
-            raise ValueError(f"{who}: Umgebungsvariable {entry['secret_env']} ist nicht gesetzt")
+            raise ValueError(f"{who}: environment variable {entry['secret_env']} is not set")
         return environ[entry["secret_env"]]
     if entry.get("secret_file"):
         try:
             with open(entry["secret_file"], encoding="utf-8") as f:
                 return f.read().strip()
         except OSError:
-            raise ValueError(f"{who}: Datei {entry['secret_file']} ist nicht lesbar") from None
+            raise ValueError(f"{who}: file {entry['secret_file']} cannot be read") from None
     return ""
 
 
@@ -150,26 +150,26 @@ class Hub:
         self.udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         for name, c in (setup or {}).get("connections", {}).items():
             if c.get("type") not in DRIVERS:
-                raise ValueError(f"Verbindung „{name}“: unbekannter Typ {c.get('type')!r}. Bekannt: {', '.join(sorted(DRIVERS))}")
-            self.connections[name] = {**c, "_secret": secret_of(c, f"Verbindung „{name}“", environ)}
+                raise ValueError(f"Connection \"{name}\": unknown type {c.get('type')!r}. Known: {', '.join(sorted(DRIVERS))}")
+            self.connections[name] = {**c, "_secret": secret_of(c, f"Connection \"{name}\"", environ)}
 
     def resolve(self, device):
         via = device.get("via")
         connection = self.connections.get(via) or ({"type": via} if via in DRIVERS else None)
         if connection is None:
-            raise ValueError(f"Verbindung „{via}“ fehlt im Setup")
+            raise ValueError(f"Connection \"{via}\" is missing in the setup")
         driver = DRIVERS[connection["type"]]
         if driver.get("needs_connection") and via not in self.connections:
-            raise ValueError(f"„{via}“ braucht einen Eintrag unter connections im Setup")
+            raise ValueError(f"\"{via}\" needs an entry under connections in the setup")
         return connection, driver
 
     def can(self, device):
         """(usable, reason). Devices that could stay on after a crash need the driver's own timer."""
         if not device.get("via"):
-            return False, "keine Anbindung"
+            return False, "no connection"
         connection, driver = self.resolve(device)
         if device.get("needs_watchdog") and "on_guarded" not in driver:
-            return False, "braucht eine Anbindung mit Abschalt-Timer im Gerät"
+            return False, "needs a connection with an off-timer inside the device"
         return True, ""
 
     def state(self, via, entity):
@@ -220,7 +220,7 @@ class Hub:
                 for message in messages:
                     self.udp.sendto(json.dumps(message).encode(), (v["host"], int(v["channel"]) if "/" in str(device.get("target")) else command[0]))
             except OSError as e:
-                raise ConnectionError(f"{v['host']} nicht erreichbar: {e}") from e
+                raise ConnectionError(f"{v['host']} cannot be reached: {e}") from e
             return
         if driver["transport"] == "homeassistant":
             method, url, body = home_assistant(device, step, v)
@@ -238,7 +238,7 @@ class Hub:
         key = (connection.get("host"), connection.get("port", 1883))
         if key not in self.brokers:
             if not connection.get("host"):
-                raise ValueError("MQTT-Verbindung ohne host")
+                raise ValueError("MQTT connection without host")
             self.brokers[key] = Publisher(key[0], key[1], connection.get("user"), connection["_secret"] or None)
         return self.brokers[key]
 
@@ -274,7 +274,7 @@ def home_assistant(device, step, v):
 
 def request(method, url, body=None, headers=None, insecure=False, timeout=5):
     if not url.startswith(("http://", "https://")):
-        raise ValueError(f"Adresse muss mit http:// oder https:// beginnen: {url}")
+        raise ValueError(f"The address must start with http:// or https://: {url}")
     data = None if body is None else (body.encode() if isinstance(body, str) else json.dumps(body).encode())
     head = dict(headers or {})
     if body is not None and not isinstance(body, str):
@@ -284,7 +284,7 @@ def request(method, url, body=None, headers=None, insecure=False, timeout=5):
         with urllib.request.urlopen(urllib.request.Request(url, data, head, method=method), timeout=timeout, context=context) as r:
             return r.read()
     except urllib.error.HTTPError as e:
-        hint = {401: "Zugangsdaten ungültig", 403: "Zugriff verweigert", 404: "Adresse oder Ziel stimmt nicht"}.get(e.code, "")
-        raise ConnectionError(f"{urllib.parse.urlsplit(url).netloc} antwortet mit {e.code}. {hint}".strip()) from e
+        hint = {401: "invalid credentials", 403: "access denied", 404: "wrong address or target"}.get(e.code, "")
+        raise ConnectionError(f"{urllib.parse.urlsplit(url).netloc} answers with {e.code}. {hint}".strip()) from e
     except OSError as e:
-        raise ConnectionError(f"{urllib.parse.urlsplit(url).netloc} nicht erreichbar: {e}") from e
+        raise ConnectionError(f"{urllib.parse.urlsplit(url).netloc} cannot be reached: {e}") from e

@@ -10,8 +10,6 @@ film.mp4 ──► measure ──► AI direction ──► film.fx.json ──�
              sound                         everyone          home
 ```
 
-> The preview interface and the terminal messages are still in German. This README and the file format are in English.
-
 ## Getting started
 
 Needs Python 3.10+, numpy and ffmpeg.
@@ -39,9 +37,9 @@ film music instead of thunder) is decided by an AI that looks at six stills per 
 
 ## Rooms and devices
 
-Room profiles live in `rooms/`, one file per room. Two examples are included: `einstieg` (a starter room) and
-`vollausbau` (everything installed). Your own rooms stay on your computer; Git leaves them out. Without `--room`,
-`follow` uses the room `mein-kino`.
+Room profiles live in `rooms/`, one file per room. Two examples are included: `starter` (one smart plug, one lamp) and
+`full-setup` (everything installed). Your own rooms stay on your computer; Git leaves them out. Without `--room`,
+`follow` uses the room `my-cinema`.
 
 The editor in the preview covers the essentials:
 
@@ -49,14 +47,14 @@ The editor in the preview covers the essentials:
 - Add devices, move them, switch them off. The connection is picked from a list and the target field makes
   suggestions: the fitting entities from Home Assistant, or the Govee devices found on the home network.
 - Strength per effect, from off to 150 %. Effects that are switched off do not count as a gap and are not replaced.
-- "Als neuen Raum speichern" (save as new room) makes a copy and never overwrites an existing room.
+- "Save as new room" makes a copy and never overwrites an existing room.
 
 Only in the file: properties of a single device (`spin_up`, `max_on` ...), limits (`limits`) and conditions (`leave_when`).
 
 New hardware is one entry in `cinehomefx/catalog.json`:
 
 ```json
-"fan_plug": {"label": "Ventilator an Smart Plug", "control": "onoff", "spin_up": 2.0, "spin_down": 3.0, "provides": {"wind": 0.8}}
+"fan_plug": {"label": "Fan on a smart plug", "control": "onoff", "spin_up": 2.0, "spin_down": 3.0, "provides": {"wind": 0.8}}
 ```
 
 | Rule | What it does |
@@ -139,7 +137,7 @@ specification) and Jellyfin (the form of the key), one detail each comes from me
 
 **Lights that follow the TV picture:** an Ambilight shows every flash and every fire anyway, because both are in the
 picture. The app never switches such lights. For lamps that only follow the picture some of the time, the condition
-goes into the room profile: `"leave_when": {"via": "ha", "entity": "switch.lampen_tv_sync", "is": "on"}`. It is checked
+goes into the room profile: `"leave_when": {"via": "ha", "entity": "switch.lamps_tv_sync", "is": "on"}`. It is checked
 when the film starts and after every pause. Light effects then only go to lamps outside the sync. For now this state is
 only read from Home Assistant.
 

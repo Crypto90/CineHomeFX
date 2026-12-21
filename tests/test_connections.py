@@ -122,7 +122,7 @@ class OverHttp(unittest.TestCase):
         self.assertEqual(path, "/light/Sofa%20Licht/turn_on?brightness=204&r=255&g=128&b=0&transition=0")
 
     def test_openhab(self):
-        self.assertEqual(self.sent(dev("fan", "oh", "Kino_Ventilator"), {"value": 0.5}), ("POST", "/rest/items/Kino_Ventilator", "50"))
+        self.assertEqual(self.sent(dev("fan", "oh", "Cinema_Fan"), {"value": 0.5}), ("POST", "/rest/items/Cinema_Fan", "50"))
         self.assertEqual(self.d.seen[-1][3]["content-type"], "text/plain")
 
     def test_home_assistant_is_just_one_more(self):
@@ -166,7 +166,7 @@ class PictureSync(unittest.TestCase):
     """Lights that mirror the television picture are left alone."""
 
     def setUp(self):
-        self.d = Device({"/api/states/switch.lampen_tv_sync": b'{"state": "on"}', "/api/states/switch.decke_sync": b'{"state": "unavailable"}'})
+        self.d = Device({"/api/states/switch.lamps_tv_sync": b'{"state": "on"}', "/api/states/switch.decke_sync": b'{"state": "unavailable"}'})
         self.addCleanup(self.d.close)
         self.hub = outputs.Hub({"connections": {"ha": {"type": "homeassistant", "url": self.d.url, "secret_env": "K"}}}, {"K": "geheim"})
         self.addCleanup(self.hub.close)
@@ -175,8 +175,8 @@ class PictureSync(unittest.TestCase):
         return dev("bulb", "ha", "light.x", leave_when={"via": "ha", "entity": entity, "is": "on"}, **more)
 
     def test_sync_on_means_hands_off(self):
-        self.assertTrue(self.hub.follows_picture(self.lamp("switch.lampen_tv_sync")))
-        self.assertEqual(self.d.seen[0][:2], ("GET", "/api/states/switch.lampen_tv_sync"))
+        self.assertTrue(self.hub.follows_picture(self.lamp("switch.lamps_tv_sync")))
+        self.assertEqual(self.d.seen[0][:2], ("GET", "/api/states/switch.lamps_tv_sync"))
         self.assertEqual(self.d.seen[0][3]["authorization"], "Bearer geheim")
 
     def test_box_without_power_or_unknown_switch_means_the_lamp_is_ours(self):
@@ -190,7 +190,7 @@ class PictureSync(unittest.TestCase):
 
     def test_two_lamps_behind_one_switch_ask_only_once(self):
         for _ in range(3):
-            self.hub.follows_picture(self.lamp("switch.lampen_tv_sync"))
+            self.hub.follows_picture(self.lamp("switch.lamps_tv_sync"))
         self.assertEqual(len(self.d.seen), 1)
 
     def test_room_lets_go_when_the_sync_is_switched_on_during_a_pause(self):
@@ -327,8 +327,8 @@ class Broker:
 class OverMqtt(unittest.TestCase):
     def hub(self, broker):
         return outputs.Hub({"connections": {
-            "z2m": {"type": "zigbee2mqtt", "host": "127.0.0.1", "port": broker.port, "user": "kino", "secret_env": "P"},
-            "tas": {"type": "tasmota-mqtt", "host": "127.0.0.1", "port": broker.port, "user": "kino", "secret_env": "P"}}}, {"P": "pw"})
+            "z2m": {"type": "zigbee2mqtt", "host": "127.0.0.1", "port": broker.port, "user": "cinema", "secret_env": "P"},
+            "tas": {"type": "tasmota-mqtt", "host": "127.0.0.1", "port": broker.port, "user": "cinema", "secret_env": "P"}}}, {"P": "pw"})
 
     def wait(self, broker, n):
         for _ in range(100):
@@ -340,13 +340,13 @@ class OverMqtt(unittest.TestCase):
     def test_login_and_messages_follow_the_protocol(self):
         broker = Broker()
         hub = self.hub(broker)
-        hub.send(dev("bulb", "z2m", "Sofa Lampe"), FIRE)
+        hub.send(dev("bulb", "z2m", "Sofa lamp"), FIRE)
         hub.send(dev("fan", "tas", "ventilator"), {"value": 0.4})
         hub.send(dev("fan", "tas", "ventilator"), None)
         got = self.wait(broker, 3)
         self.assertEqual(broker.logins[0][:3], (0x10, b"\x00\x04MQTT\x04", 0xC2))       # MQTT 3.1.1, clean session, user + password
-        self.assertEqual(broker.logins[0][3], ["cinehomefx", "kino", "pw"])
-        self.assertEqual(got[0][:2], (0x30, "zigbee2mqtt/Sofa Lampe/set"))
+        self.assertEqual(broker.logins[0][3], ["cinehomefx", "cinema", "pw"])
+        self.assertEqual(got[0][:2], (0x30, "zigbee2mqtt/Sofa lamp/set"))
         payload = json.loads(got[0][2])
         self.assertEqual((payload["state"], payload["brightness"]), ("ON", 204))
         self.assertEqual(set(payload["color"]), {"x", "y"})
@@ -388,16 +388,16 @@ class Players(unittest.TestCase):
         self.assertTrue(d.seen[0][3]["authorization"].startswith("Basic "))
 
     def test_jellyfin(self):
-        sessions = [{"DeviceName": "Küche"}, {"DeviceName": "Kino", "NowPlayingItem": {"Name": "Sintel", "SeriesName": None},
+        sessions = [{"DeviceName": "Kitchen"}, {"DeviceName": "Cinema", "NowPlayingItem": {"Name": "Sintel", "SeriesName": None},
                                               "PlayState": {"PositionTicks": 6_005_000_000, "IsPaused": False}}]
         d = self.serve({"/Sessions": json.dumps(sessions).encode()})
-        r = sources.make({"type": "jellyfin", "url": d.url, "secret_env": "K", "device": "Kino"}, None, {"K": "abc"}).read()
+        r = sources.make({"type": "jellyfin", "url": d.url, "secret_env": "K", "device": "Cinema"}, None, {"K": "abc"}).read()
         self.assertEqual((r.title, r.playing, round(r.position, 1)), ("Sintel", True, 600.5))
         self.assertEqual(d.seen[0][3]["authorization"], 'MediaBrowser Token="abc"')
         self.assertGreater(r.jitter, follow.PRECISE)              # too coarse for flashes
 
     def test_plex(self):
-        xml = b'<MediaContainer size="1"><Video title="Folge 3" grandparentTitle="Dark" viewOffset="754000"><Player state="paused" title="Kino"/></Video></MediaContainer>'
+        xml = b'<MediaContainer size="1"><Video title="Folge 3" grandparentTitle="Dark" viewOffset="754000"><Player state="paused" title="Cinema"/></Video></MediaContainer>'
         d = self.serve({"/status/sessions": xml})
         r = sources.make({"type": "plex", "url": d.url, "secret_env": "K"}, None, {"K": "tok"}).read()
         self.assertEqual((r.title, r.subtitle, r.playing, r.position), ("Folge 3", "Dark", False, 754.0))

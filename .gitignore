@@ -10,8 +10,8 @@ ha-export/
 
 # Your own rooms stay local. Only the two examples are tracked.
 rooms/*
-!rooms/einstieg.json
-!rooms/vollausbau.json
+!rooms/starter.json
+!rooms/full-setup.json
 
 # Films and everything derived from them, except finished effect files in library/
 filme/

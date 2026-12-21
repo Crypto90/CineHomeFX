@@ -4,7 +4,7 @@ import numpy as np
 from .cues import event
 from .signals import AFPS, FPS
 
-MUSIC = "Bass im festen Takt, vermutlich Musik"
+MUSIC = "Bass on a steady beat, probably music"
 
 
 def runs(mask, gap=0, shortest=1):
@@ -66,13 +66,13 @@ def bass(a, ref):
         if music[s:e].mean() > 0.3:
             conf, why = 0.2, MUSIC
         elif not has_lfe:
-            conf, why = 0.6, "Tiefbass"
+            conf, why = 0.6, "Deep bass"
         elif lfe[s:e].max() > strong or low[s:e].max() > ref + 5:
-            conf, why = 0.9, "Tiefbass"
+            conf, why = 0.9, "Deep bass"
         else:
-            conf, why = 0.3, "Bass, aber kaum auf dem Effektkanal, vielleicht Filmmusik"
+            conf, why = 0.3, "Bass, but hardly any on the effects channel, maybe film music"
         if rise(low, s) > 12 and rise(mid, s) > 10:
-            out.append(event(at(s) - 0.04, 0.4, "hit", level(low[s:s + 10].max()), why=MUSIC if conf == 0.2 else "Schlagartiger Knall", conf=max(conf, 0.6) if conf > 0.2 else conf))
+            out.append(event(at(s) - 0.04, 0.4, "hit", level(low[s:s + 10].max()), why=MUSIC if conf == 0.2 else "Sudden bang", conf=max(conf, 0.6) if conf > 0.2 else conf))
         if e - s > 0.6 * AFPS:
             out.append(event(at(s), (e - s) / AFPS, "rumble", level(np.percentile(low[s:e], 80)), why=why, conf=conf))
     return out
@@ -100,7 +100,7 @@ def flashes(v):
         after = min(end + 3, len(thumb) - 1)
         if len(back) and alike(thumb[i - 3], thumb[after]) > 0.75:
             out.append(event((i - 1) / FPS, max(0.1, min(0.8, (end - i + 1) / FPS)), "flash", 0.3 + jump * 1.1,
-                             color=tint(rgb[peak], np.median(rgb[max(0, i - 8):i - 1], axis=0)), why="Kurzer Lichtblitz", conf=0.9))
+                             color=tint(rgb[peak], np.median(rgb[max(0, i - 8):i - 1], axis=0)), why="Short flash of light", conf=0.9))
             skip = end + 2
         else:
             skip = i + 3          # a cut to a brighter shot
@@ -127,10 +127,10 @@ def flames(v, a, ref):
         t, dur, level = (start - 1) / FPS, max(1.0, (e - start) / FPS), np.clip(0.55 + part.max() * 1.5, 0.6, 1)
         glare = tint(rgb[start:start + 6].max(0), np.median(rgb[max(0, start - 10):start], axis=0))
         add = lambda dt, d, fx, lv, why, **k: out.append(event(t + dt, d, fx, lv, why=why, conf=0.75, **k))
-        add(0, 0.25, "flash", level, "Feuer schlägt auf", color=glare)
-        add(0.1, dur + 0.5, "glow", 0.8 * level, "Feuerschein", color="#ff7a2a")
-        add(0.15, min(dur, 2.5), "wind", 0.9 * level, "Heiße Druckwelle", frm="front")
-        add(0.3, dur + 1.0, "warmth", level, "Hitze des Feuers")
+        add(0, 0.25, "flash", level, "Fire bursts out", color=glare)
+        add(0.1, dur + 0.5, "glow", 0.8 * level, "Glow of the fire", color="#ff7a2a")
+        add(0.15, min(dur, 2.5), "wind", 0.9 * level, "Hot blast wave", frm="front")
+        add(0.3, dur + 1.0, "warmth", level, "Heat of the fire")
     return out
 
 
@@ -151,10 +151,10 @@ def camera(v, a, ref):
                 break
         for p, q, degrees in pieces:
             speed = float(np.median(zoom[p:q]))
-            level, conf, why = np.clip(0.3 + 0.55 * speed, 0.3, 1), 0.8, "Schnelle Vorwärtsbewegung"
+            level, conf, why = np.clip(0.3 + 0.55 * speed, 0.3, 1), 0.8, "Fast forward movement"
             heard = a["mid"][int(p / FPS * AFPS):int(q / FPS * AFPS)] if a is not None else []
             if len(heard) and np.median(heard) < ref - 15 or speed < 0.35:
-                level, conf, why = level * 0.7, 0.3, "Ruhige Kamerafahrt nach vorne"
+                level, conf, why = level * 0.7, 0.3, "Calm camera move forward"
             out.append(event(p / FPS, (q - p) / FPS, "wind", level, frm=degrees, why=why, conf=conf))
     return out
 
@@ -170,14 +170,14 @@ def passes(a, ref):
         if pre * post < 0 and min(abs(pre), abs(post)) > 10 and a["direct"][i - w:i + w].mean() > 0.5 and mid[i - 2:i + 3].max() > edges + 2:
             sides = ("left", "right") if pre < 0 else ("right", "left")
             level = np.clip(0.75 + (mid[i - 2:i + 3].max() - ref) / 30, 0.4, 0.9)
-            out.append(event(at(i) - 0.7, 1.4, "wind", level, frm=sides[0], to=sides[1], why="Etwas rast vorbei", conf=0.85))
+            out.append(event(at(i) - 0.7, 1.4, "wind", level, frm=sides[0], to=sides[1], why="Something rushes past", conf=0.85))
             last = i
     return out
 
 
 def hiss(a, ref):
     flat = smooth(a["flat"], 25)
-    return [event(at(s), (e - s) / AFPS, "wind", 0.3, why="Anhaltendes Rauschen (Regen, Wind, Meer?)", conf=0.4)
+    return [event(at(s), (e - s) / AFPS, "wind", 0.3, why="Steady hiss (rain, wind, sea?)", conf=0.4)
             for s, e in runs((flat > 0.3) & (smooth(a["mid"], 25) > ref - 20), gap=25, shortest=int(3 * AFPS))]
 
 

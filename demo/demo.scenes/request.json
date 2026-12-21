@@ -1,5 +1,5 @@
 {
- "brief": "You direct physical effects for a home cinema, like a 4D theatre but with better taste. The audience lies on sofas while fans, lamps, shakers, mist, heat and scent devices act on your cues.\n\nFor each scene you get one contact sheet (6 stills, left to right, top to bottom, at the listed times), measured candidates and sometimes sound descriptions from the subtitles. Candidates come from simple signal analysis: timing is accurate to a few hundredths of a second, meaning is not.\n\nJudge each scene:\n1. drop: candidate ids that do not belong to something physical in the story world, e.g. score or club music, camera moves nobody in the story feels, studio logos, credits, brightness changes from editing.\n2. keep: ids of candidates with conf below 0.35 that are real after all. Those are discarded otherwise.\n3. add: cues for what the characters feel over time and the signals missed. Rain is mist or spray, snow and altitude are cool, fire and desert are warmth, fog is mist, forest or smoke or sea can be scent, riding or flying is wind from the direction of travel.\n\nWhat makes it good:\n- Less is more. Most dialogue scenes need nothing. Return empty lists for them.\n- Effects follow what the viewpoint character feels, not what is merely visible far away.\n- Background cues stay at level 0.2 to 0.5, so that 0.8 and above remains special.\n- Prefer a few long, calm cues over many short ones. Slow devices need cues of 6 s or more.\n- Do not add flashes or impacts; their timing needs the measured candidates.\nWrite \"setting\" and \"why\" in German, a few words each. Times are seconds from the start of the film.",
+ "brief": "You direct physical effects for a home cinema, like a 4D theatre but with better taste. The audience lies on sofas while fans, lamps, shakers, mist, heat and scent devices act on your cues.\n\nFor each scene you get one contact sheet (6 stills, left to right, top to bottom, at the listed times), measured candidates and sometimes sound descriptions from the subtitles. Candidates come from simple signal analysis: timing is accurate to a few hundredths of a second, meaning is not.\n\nJudge each scene:\n1. drop: candidate ids that do not belong to something physical in the story world, e.g. score or club music, camera moves nobody in the story feels, studio logos, credits, brightness changes from editing.\n2. keep: ids of candidates with conf below 0.35 that are real after all. Those are discarded otherwise.\n3. add: cues for what the characters feel over time and the signals missed. Rain is mist or spray, snow and altitude are cool, fire and desert are warmth, fog is mist, forest or smoke or sea can be scent, riding or flying is wind from the direction of travel.\n\nWhat makes it good:\n- Less is more. Most dialogue scenes need nothing. Return empty lists for them.\n- Effects follow what the viewpoint character feels, not what is merely visible far away.\n- Background cues stay at level 0.2 to 0.5, so that 0.8 and above remains special.\n- Prefer a few long, calm cues over many short ones. Slow devices need cues of 6 s or more.\n- Do not add flashes or impacts; their timing needs the measured candidates.\nWrite \"setting\" and \"why\" in English, a few words each. Times are seconds from the start of the film.",
  "answer_schema": {
   "type": "object",
   "additionalProperties": false,
@@ -134,108 +134,108 @@
    ],
    "candidates": [
     {
-     "id": "c0001",
+     "id": "wind@12.31",
      "t": 12.31,
      "dur": 19.72,
      "effect": "wind",
      "level": 0.3,
-     "why": "Anhaltendes Rauschen (Regen, Wind, Meer?)",
+     "why": "Steady hiss (rain, wind, sea?)",
      "src": "signal",
      "conf": 0.4
     },
     {
-     "id": "c0002",
+     "id": "flash@14.96",
      "t": 14.96,
      "dur": 0.17,
      "effect": "flash",
      "level": 0.88,
      "color": "#d2e6ff",
-     "why": "Kurzer Lichtblitz",
+     "why": "Short flash of light",
      "src": "signal",
      "conf": 0.9
     },
     {
-     "id": "c0003",
+     "id": "flash@15.17",
      "t": 15.17,
      "dur": 0.12,
      "effect": "flash",
      "level": 0.49,
      "color": "#c3d2ff",
-     "why": "Kurzer Lichtblitz",
+     "why": "Short flash of light",
      "src": "signal",
      "conf": 0.9
     },
     {
-     "id": "c0004",
+     "id": "rumble@16.35",
      "t": 16.35,
      "dur": 2.12,
      "effect": "rumble",
-     "level": 0.77,
-     "why": "Tiefbass",
+     "level": 0.69,
+     "why": "Deep bass",
      "src": "signal",
      "conf": 0.9
     },
     {
-     "id": "c0005",
+     "id": "flash@21.46",
      "t": 21.46,
      "dur": 0.17,
      "effect": "flash",
      "level": 0.71,
      "color": "#c2d5ff",
-     "why": "Kurzer Lichtblitz",
+     "why": "Short flash of light",
      "src": "signal",
      "conf": 0.9
     },
     {
-     "id": "c0006",
+     "id": "flash@21.67",
      "t": 21.67,
      "dur": 0.12,
      "effect": "flash",
      "level": 0.43,
      "color": "#c2d7ff",
-     "why": "Kurzer Lichtblitz",
+     "why": "Short flash of light",
      "src": "signal",
      "conf": 0.9
     },
     {
-     "id": "c0007",
+     "id": "rumble@22.55",
      "t": 22.55,
      "dur": 1.08,
      "effect": "rumble",
-     "level": 0.63,
-     "why": "Tiefbass",
+     "level": 0.57,
+     "why": "Deep bass",
      "src": "signal",
      "conf": 0.9
     },
     {
-     "id": "c0008",
+     "id": "flash@26.96",
      "t": 26.96,
      "dur": 0.17,
      "effect": "flash",
      "level": 0.88,
      "color": "#d4e8ff",
-     "why": "Kurzer Lichtblitz",
+     "why": "Short flash of light",
      "src": "signal",
      "conf": 0.9
     },
     {
-     "id": "c0009",
+     "id": "flash@27.17",
      "t": 27.17,
      "dur": 0.12,
      "effect": "flash",
      "level": 0.49,
      "color": "#c3d1ff",
-     "why": "Kurzer Lichtblitz",
+     "why": "Short flash of light",
      "src": "signal",
      "conf": 0.9
     },
     {
-     "id": "c0010",
+     "id": "rumble@27.63",
      "t": 27.63,
      "dur": 2.08,
      "effect": "rumble",
-     "level": 0.78,
-     "why": "Tiefbass",
+     "level": 0.72,
+     "why": "Deep bass",
      "src": "signal",
      "conf": 0.9
     }
@@ -257,45 +257,45 @@
    ],
    "candidates": [
     {
-     "id": "c0001",
+     "id": "wind@12.31",
      "t": 12.31,
      "dur": 19.72,
      "effect": "wind",
      "level": 0.3,
-     "why": "Anhaltendes Rauschen (Regen, Wind, Meer?)",
+     "why": "Steady hiss (rain, wind, sea?)",
      "src": "signal",
      "conf": 0.4
     },
     {
-     "id": "c0011",
+     "id": "wind@32.04",
      "t": 32.04,
      "dur": 8.0,
      "effect": "wind",
      "level": 0.67,
      "from": -6,
-     "why": "Schnelle Vorwärtsbewegung",
+     "why": "Fast forward movement",
      "src": "signal",
      "conf": 0.8
     },
     {
-     "id": "c0012",
+     "id": "wind@40.04",
      "t": 40.04,
      "dur": 4.0,
      "effect": "wind",
      "level": 0.61,
      "from": 46,
-     "why": "Schnelle Vorwärtsbewegung",
+     "why": "Fast forward movement",
      "src": "signal",
      "conf": 0.8
     },
     {
-     "id": "c0013",
+     "id": "wind@44.04",
      "t": 44.04,
      "dur": 5.88,
      "effect": "wind",
      "level": 0.67,
      "from": 1,
-     "why": "Schnelle Vorwärtsbewegung",
+     "why": "Fast forward movement",
      "src": "signal",
      "conf": 0.8
     }
@@ -317,53 +317,85 @@
    ],
    "candidates": [
     {
-     "id": "c0014",
+     "id": "hit@53.95",
      "t": 53.95,
      "dur": 0.4,
      "effect": "hit",
-     "level": 0.95,
-     "why": "Schlagartiger Knall",
+     "level": 0.99,
+     "why": "Sudden bang",
      "src": "signal",
      "conf": 0.9
     },
     {
-     "id": "c0015",
+     "id": "flash@53.96",
      "t": 53.96,
      "dur": 0.25,
      "effect": "flash",
-     "level": 0.99,
+     "level": 1.0,
      "color": "#fffbb0",
-     "why": "Feuerball",
+     "why": "Fire bursts out",
      "src": "signal",
      "conf": 0.75
     },
     {
-     "id": "c0016",
+     "id": "rumble@53.99",
      "t": 53.99,
      "dur": 2.12,
      "effect": "rumble",
-     "level": 0.86,
-     "why": "Tiefbass",
+     "level": 0.8,
+     "why": "Deep bass",
      "src": "signal",
      "conf": 0.9
     },
     {
-     "id": "c0017",
+     "id": "glow@54.06",
+     "t": 54.06,
+     "dur": 1.83,
+     "effect": "glow",
+     "level": 0.8,
+     "color": "#ff7a2a",
+     "why": "Glow of the fire",
+     "src": "signal",
+     "conf": 0.75
+    },
+    {
+     "id": "wind@54.11",
+     "t": 54.11,
+     "dur": 1.33,
+     "effect": "wind",
+     "level": 0.9,
+     "from": "front",
+     "why": "Hot blast wave",
+     "src": "signal",
+     "conf": 0.75
+    },
+    {
+     "id": "warmth@54.26",
+     "t": 54.26,
+     "dur": 2.33,
+     "effect": "warmth",
+     "level": 1.0,
+     "why": "Heat of the fire",
+     "src": "signal",
+     "conf": 0.75
+    },
+    {
+     "id": "hit@63.95",
      "t": 63.95,
      "dur": 0.4,
      "effect": "hit",
-     "level": 0.96,
-     "why": "Bass im festen Takt, vermutlich Musik",
+     "level": 0.95,
+     "why": "Bass on a steady beat, probably music",
      "src": "signal",
      "conf": 0.2
     },
     {
-     "id": "c0018",
+     "id": "rumble@63.99",
      "t": 63.99,
      "dur": 13.72,
      "effect": "rumble",
-     "level": 0.87,
-     "why": "Bass im festen Takt, vermutlich Musik",
+     "level": 0.74,
+     "why": "Bass on a steady beat, probably music",
      "src": "signal",
      "conf": 0.2
     }
@@ -385,22 +417,22 @@
    ],
    "candidates": [
     {
-     "id": "c0017",
+     "id": "hit@63.95",
      "t": 63.95,
      "dur": 0.4,
      "effect": "hit",
-     "level": 0.96,
-     "why": "Bass im festen Takt, vermutlich Musik",
+     "level": 0.95,
+     "why": "Bass on a steady beat, probably music",
      "src": "signal",
      "conf": 0.2
     },
     {
-     "id": "c0018",
+     "id": "rumble@63.99",
      "t": 63.99,
      "dur": 13.72,
      "effect": "rumble",
-     "level": 0.87,
-     "why": "Bass im festen Takt, vermutlich Musik",
+     "level": 0.74,
+     "why": "Bass on a steady beat, probably music",
      "src": "signal",
      "conf": 0.2
     }
@@ -422,12 +454,12 @@
    ],
    "candidates": [
     {
-     "id": "c0018",
+     "id": "rumble@63.99",
      "t": 63.99,
      "dur": 13.72,
      "effect": "rumble",
-     "level": 0.87,
-     "why": "Bass im festen Takt, vermutlich Musik",
+     "level": 0.74,
+     "why": "Bass on a steady beat, probably music",
      "src": "signal",
      "conf": 0.2
     }
@@ -449,26 +481,26 @@
    ],
    "candidates": [
     {
-     "id": "c0019",
+     "id": "wind@82.13",
      "t": 82.13,
      "dur": 1.4,
      "effect": "wind",
      "level": 0.69,
      "from": "left",
      "to": "right",
-     "why": "Etwas rast vorbei",
+     "why": "Something rushes past",
      "src": "signal",
      "conf": 0.85
     },
     {
-     "id": "c0020",
+     "id": "wind@86.61",
      "t": 86.61,
      "dur": 1.4,
      "effect": "wind",
      "level": 0.69,
      "from": "right",
      "to": "left",
-     "why": "Etwas rast vorbei",
+     "why": "Something rushes past",
      "src": "signal",
      "conf": 0.85
     }

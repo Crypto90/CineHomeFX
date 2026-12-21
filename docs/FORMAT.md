@@ -3,7 +3,7 @@
 Sits next to the film like a subtitle file. One effect per line, editable by hand. Contains no film material.
 
 ```json
-{"id": "e0029", "t": 82.13, "dur": 1.4, "effect": "wind", "level": 0.69, "from": "left", "to": "right", "why": "Etwas rast vorbei"}
+{"id": "e0029", "t": 82.13, "dur": 1.4, "effect": "wind", "level": 0.69, "from": "left", "to": "right", "why": "Something rushes past"}
 ```
 
 | Field | Meaning |
@@ -13,7 +13,7 @@ Sits next to the film like a subtitle file. One effect per line, editable by han
 | `level` | 0 to 1. Background 0.2 to 0.5; 0.8 and above only for climaxes. |
 | `from`, `to` | Direction as seen by the audience: `front`, `left`, `right`, `back`, `above`, or degrees (0 = screen, 90 = right). Missing = from everywhere. `to` makes the effect travel. |
 | `color` | `#rrggbb` for `flash` and `glow` |
-| `why`, `src`, `conf` | Reason, origin (`signal`, `ai`, `director`), confidence. Irrelevant for playback. The reasons are written in German for now. |
+| `why`, `src`, `conf` | Reason, origin (`signal`, `ai`, `director`), confidence. Irrelevant for playback. |
 
 **Effects:** `wind`, `hit` (impact), `rumble`, `flash`, `glow` (light mood), `dark`, `mist`, `spray` (splash of water),
 `warmth`, `cool`, `scent`, `tilt`. `clear` (clearing the air) is added by the room planning itself.

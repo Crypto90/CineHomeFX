@@ -1,5 +1,5 @@
 {
-  "name": "Vollausbau: alles drin",
+  "name": "Full setup: everything installed",
   "size": {
     "w": 4.6,
     "d": 4.8
@@ -36,43 +36,43 @@
     {
       "id": "hue_l",
       "type": "bulb",
-      "name": "Hue links",
+      "name": "Hue left",
       "x": 0.7,
       "y": 0.35,
       "via": "ha",
-      "target": "light.hue_links"
+      "target": "light.hue_left"
     },
     {
       "id": "hue_r",
       "type": "bulb",
-      "name": "Hue rechts",
+      "name": "Hue right",
       "x": 3.9,
       "y": 0.35,
       "via": "ha",
-      "target": "light.hue_rechts"
+      "target": "light.hue_right"
     },
     {
       "id": "ceiling",
       "type": "ceiling_fan",
-      "name": "Deckenventilator",
+      "name": "Ceiling fan",
       "x": 2.3,
       "y": 2.3,
       "via": "ha",
-      "target": "fan.deckenventilator"
+      "target": "fan.ceiling_fan"
     },
     {
       "id": "ceiling_light",
       "type": "ceiling_light",
-      "name": "Licht am Deckenventilator",
+      "name": "Light on the ceiling fan",
       "x": 2.75,
       "y": 2.3,
       "via": "ha",
-      "target": "light.deckenventilator"
+      "target": "light.ceiling_fan"
     },
     {
       "id": "shaker_1",
       "type": "shaker",
-      "name": "Bodyshaker 1",
+      "name": "Bass shaker 1",
       "x": 1.5,
       "y": 3.65,
       "live_audio": true,
@@ -82,7 +82,7 @@
     {
       "id": "shaker_2",
       "type": "shaker",
-      "name": "Bodyshaker 2",
+      "name": "Bass shaker 2",
       "x": 2.3,
       "y": 3.65,
       "live_audio": true,
@@ -92,7 +92,7 @@
     {
       "id": "shaker_3",
       "type": "shaker",
-      "name": "Bodyshaker 3",
+      "name": "Bass shaker 3",
       "x": 3.1,
       "y": 3.65,
       "live_audio": true,
@@ -111,7 +111,7 @@
     {
       "id": "humidifier",
       "type": "humidifier",
-      "name": "Levoit Befeuchter",
+      "name": "Levoit humidifier",
       "x": 4.2,
       "y": 1.6,
       "via": "ha",
@@ -120,70 +120,70 @@
     {
       "id": "fan_fl",
       "type": "fan",
-      "name": "Ventilator vorne links",
+      "name": "Fan front left",
       "x": 1.1,
       "y": 0.6,
       "via": "ha",
-      "target": "fan.vorne_links"
+      "target": "fan.front_left"
     },
     {
       "id": "fan_fr",
       "type": "fan",
-      "name": "Ventilator vorne rechts",
+      "name": "Fan front right",
       "x": 3.5,
       "y": 0.6,
       "via": "ha",
-      "target": "fan.vorne_rechts"
+      "target": "fan.front_right"
     },
     {
       "id": "fan_l",
       "type": "fan_plug",
-      "name": "Seitenventilator links",
+      "name": "Side fan left",
       "x": 0.35,
       "y": 3.3,
       "via": "ha",
-      "target": "switch.seite_links"
+      "target": "switch.side_left"
     },
     {
       "id": "fan_r",
       "type": "fan_plug",
-      "name": "Seitenventilator rechts",
+      "name": "Side fan right",
       "x": 4.25,
       "y": 3.3,
       "via": "ha",
-      "target": "switch.seite_rechts"
+      "target": "switch.side_right"
     },
     {
       "id": "fan_b",
       "type": "fan_plug",
-      "name": "Ventilator hinten",
+      "name": "Fan back",
       "x": 2.3,
       "y": 4.6,
       "via": "ha",
-      "target": "switch.hinten"
+      "target": "switch.back"
     },
     {
       "id": "strobe",
       "type": "strobe",
-      "name": "Blitzlicht",
+      "name": "Strobe light",
       "x": 2.3,
       "y": 0.5,
       "via": "ha",
-      "target": "switch.blitz"
+      "target": "switch.strobe"
     },
     {
       "id": "heater",
       "type": "heater",
-      "name": "Infrarotstrahler",
+      "name": "Infrared heater",
       "x": 3.9,
       "y": 1.1,
       "via": "ha",
-      "target": "switch.infrarot"
+      "target": "switch.infrared"
     },
     {
       "id": "spray",
       "type": "spray",
-      "name": "Sprühdüse",
+      "name": "Water spray nozzle",
       "x": 1.9,
       "y": 0.8,
       "via": "ha",
@@ -192,11 +192,11 @@
     {
       "id": "diffuser",
       "type": "diffuser",
-      "name": "Duftspender",
+      "name": "Scent diffuser",
       "x": 0.8,
       "y": 1.5,
       "via": "ha",
-      "target": "switch.duft"
+      "target": "switch.scent"
     }
   ]
 }

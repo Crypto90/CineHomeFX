@@ -106,7 +106,7 @@ def run(read, send, docs, profile, title=None, trim=0.0, can=lambda device: (Tru
     if title:
         chosen, maybe = library.find(docs, title)
         if not chosen:
-            raise ValueError(f"„{title}“ ist nicht in der Datenbank." + (f" Ähnlich: {', '.join(d['title'] for d in maybe)}" if maybe else ""))
+            raise ValueError(f"\"{title}\" is not in the database." + (f" Similar: {', '.join(d['title'] for d in maybe)}" if maybe else ""))
     report, room, playing, said, pending, answered, asked, coarse, was_playing, told = None, None, None, None, None, now(), -1e9, None, False, None
     pool = ThreadPoolExecutor(1)
 
@@ -142,23 +142,23 @@ def run(read, send, docs, profile, title=None, trim=0.0, can=lambda device: (Tru
                     if room and (room.skipped, room.left_alone) != told:
                         told = (list(room.skipped), list(room.left_alone))
                         if room.skipped:
-                            tell("Bleibt aus: " + ", ".join(room.skipped))
+                            tell("Staying off: " + ", ".join(room.skipped))
                         if room.left_alone:
-                            tell("Folgen dem TV-Bild und bleiben unberührt: " + ", ".join(room.left_alone))
+                            tell("Following the TV picture, left alone: " + ", ".join(room.left_alone))
                     if room and report and (report.jitter > PRECISE) != coarse:
                         coarse = report.jitter > PRECISE
                         if coarse:
-                            tell(f"{report.app} meldet die Position gerade nur grob. Blitze und Schläge bleiben so lange aus.")
+                            tell(f"{report.app} only reports a coarse position right now. Flashes and impacts stay off until that changes.")
                     if not report:
-                        say("Es läuft nichts.")
+                        say("Nothing is playing.")
                     elif doc:
-                        say(f"{report.app}: {doc['title']}" + (", läuft" if report.playing else ", pausiert"))
+                        say(f"{report.app}: {doc['title']}" + (", playing" if report.playing else ", paused"))
                     elif maybe:
-                        say(f"{report.app} meldet „{report.title}“. Ist es {' oder '.join(d['title'] for d in maybe)}? Dann mit --title starten.")
+                        say(f"{report.app} reports \"{report.title}\". Is it {' or '.join(d['title'] for d in maybe)}? Then start with --title.")
                     elif report.title:
-                        say(f"{report.app}: „{report.title}“ ist noch nicht in der Datenbank.")
+                        say(f"{report.app}: \"{report.title}\" is not in the database yet.")
                     else:
-                        say(f"{report.app} verrät den Titel nicht. Mit --title angeben.")
+                        say(f"{report.app} does not reveal the title. Give it with --title.")
                 except ConnectionError as e:
                     say(str(e))
                 pending = None
