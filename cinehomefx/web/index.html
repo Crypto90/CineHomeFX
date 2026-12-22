@@ -65,7 +65,7 @@
   <ul id="filmlist"></ul>
   <section>
     <div class="head"><h2>Shared effect files</h2><button id="browse" class="push">Look through them</button></div>
-    <p class="soft">Effect files from other people, without any film material. The whole list is downloaded and searched on this computer, so nobody sees what you look for. Yours can be added with "Share" at a film.</p>
+    <p class="soft">Effect files from other people, without any film material. The whole list is downloaded and searched on this computer, so nobody sees what you look for. They are free for noncommercial use (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a>). Yours can be added with "Share" at a film.</p>
     <label class="check"><input id="sharedfirst" type="checkbox"> Look here first when I add a film</label>
     <div id="shelf" hidden><label>Search<input id="sharedsearch" type="search" autocomplete="off" spellcheck="false" placeholder="Title or series"></label><ul id="sharedlist"></ul></div>
   </section>
@@ -150,6 +150,7 @@
 <dialog id="dialog"><form method="dialog"><h2></h2><p></p><div class="line"><button value="yes" class="main"></button><button value="">Cancel</button></div></form></dialog>
 <dialog id="share"><h2></h2><p id="sharefacts"></p>
   <ol id="sharesteps"></ol>
+  <p id="shareterms" class="soft">By proposing the file you agree to the <a href="https://github.com/Crypto90/CineHomeFX/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">terms for contributions</a>: others may use it noncommercially under CC BY-NC-SA 4.0, and the owner of the project may also license it commercially. It remains yours.</p>
   <details><summary>Everything that is in the file</summary><textarea id="sharetext" readonly rows="10" spellcheck="false" aria-label="Contents of the effect file"></textarea></details>
   <p class="soft">For friends only: send them the file. They add it with "Add a film".</p>
   <div class="line"><button id="reveal">Show the file</button><form method="dialog" class="push"><button>Close</button></form></div></dialog>

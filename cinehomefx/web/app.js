@@ -886,7 +886,7 @@ async function share(f) {
     : `${r.there ? "The collection already has effects for this film. Yours would be proposed as an improvement." : "Everybody who has this film can then use your effects without analysing it."}\n\nThe titles, the names of the scenes, the ${r.effects} effects and their notes${r.timing ? ", as well as the time shift for the apps you watch it in," : ""} become public, together with your GitHub name. The film, pictures from it, your devices and your room are not in the file.${r.trouble ? "\n\n" + r.trouble + ". So it is not known whether somebody has shared this film already." : ""}`;
   $("sharetext").value = r.text;
   const copied = el("small", {className: "good"});
-  $("sharesteps").hidden = r.same;
+  $("sharesteps").hidden = $("shareterms").hidden = r.same;
   $("sharesteps").replaceChildren(
     el("li", {}, button("Copy the file", async () => copied.textContent = await copy(r.text) ? "Copied" : "Select the text below and copy it"), " ", copied),
     el("li", {}, el("a", {href: r.address, target: "_blank", rel: "noreferrer", textContent: "Open the page on GitHub"}), " and sign in. An account there is free."),

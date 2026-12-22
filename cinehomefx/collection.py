@@ -18,6 +18,7 @@ ADDRESS = "https://raw.githubusercontent.com/Crypto90/CineHomeFX/main/shared/"
 PROJECT = "https://github.com/Crypto90/CineHomeFX/"
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,59}\.fx\.json")
 BIGGEST = 4_000_000
+LICENSE = "CC-BY-NC-SA-4.0"
 SAME_CUT = 5.0              # seconds two versions may differ in length and still count as the same
 
 
@@ -106,7 +107,7 @@ def check(folder):
 
 def index(entries):
     films = ",\n".join("    " + json.dumps(e, ensure_ascii=False) for e in sorted(entries, key=lambda e: (library.plain(e["title"]), e["file"])))
-    return f'{{\n  "format": {json.dumps(FORMAT)},\n  "films": [\n{films}\n  ]\n}}\n'
+    return f'{{\n  "format": {json.dumps(FORMAT)},\n  "license": {json.dumps(LICENSE)},\n  "films": [\n{films}\n  ]\n}}\n'
 
 
 def main(arguments):

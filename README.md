@@ -89,7 +89,8 @@ looks there first when a film is added. If there is something for it, nothing is
 - **Safety:** files from others are rebuilt from the known parts, everything else is dropped, and the limits for flashes, heat
   and mist are applied on your computer, whatever the file says.
 
-Proposals are checked automatically. After they are accepted, GitHub updates the list by itself.
+Proposals are checked automatically. After they are accepted, GitHub updates the list by itself. The files are free for
+noncommercial use, see [License](#license).
 
 ## Rooms and devices
 
@@ -236,6 +237,22 @@ First real film: "Sintel" (Blender Foundation, CC BY, 14:48 min, 5.1 sound). The
 Whether these values suit other films is open. Stereo sound has no effects channel, so rumble is less certain there.
 
 Tests: `python3 -m unittest discover tests`. Format: [docs/FORMAT.md](docs/FORMAT.md)
+
+## License
+
+CineHomeFX is free for private use, but it is not free for companies.
+
+| | Private use, hobby, schools, charities, public institutions | Companies and other commercial use |
+|---|---|---|
+| **Program** | free, also to change and pass on, under the [PolyForm Noncommercial License 1.0.0](LICENSE.md) | needs a commercial licence |
+| **Effect files in `shared/`** | free, also to change and pass on, under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) | needs a commercial licence |
+
+Commercial use is, for example, selling devices or installations with CineHomeFX, or using it in a cinema that charges
+admission. For a commercial licence, contact [Crypto90](https://github.com/Crypto90) on GitHub.
+
+Whoever passes the program on includes [LICENSE.md](LICENSE.md) and [NOTICE](NOTICE). The table is only a summary; the
+licence texts apply. Because commercial use is restricted, this is "source-available" and not "open source" in the strict
+sense. Contributions are welcome under the terms in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 

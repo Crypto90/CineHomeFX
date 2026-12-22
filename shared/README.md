@@ -10,4 +10,12 @@ gives you the name. GitHub then turns it into a proposal, which is checked autom
 
 - Only share effects that were made with CineHomeFX or by you.
 - One file per film and cut. If the film is here already, propose your version as a change to that file.
+- By proposing a file you agree to the terms under "Rights" in [CONTRIBUTING.md](../CONTRIBUTING.md).
 - `index.json` is written by GitHub after every change. Please do not edit it.
+
+## License
+
+The effect files in this folder are licensed under
+[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+(CC BY-NC-SA 4.0). To give credit, name "CineHomeFX and contributors" with a link to
+<https://github.com/Crypto90/CineHomeFX>. For commercial use, ask [Crypto90](https://github.com/Crypto90) for a licence.
