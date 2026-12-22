@@ -15,13 +15,12 @@ rooms/*
 !rooms/starter.json
 !rooms/full-setup.json
 
-# Films and everything derived from them, except finished effect files in library/
+# Films and everything derived from them. Effect files for everybody are in shared/.
 filme/
 films.json
 work/
 *.preview.mp4
-library/*
-!library/sintel.fx.json
+library/
 
 # Built by app/build_macos.py
 CineHomeFX.app/

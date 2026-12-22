@@ -10,7 +10,7 @@ import threading
 import time
 import unicodedata
 
-from . import analysis, cues, discover, library, outputs, planner, providers, sources
+from . import analysis, collection, cues, discover, library, outputs, planner, providers, sources
 from .session import Session, position
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # where the examples and the demo are
@@ -98,8 +98,8 @@ class Cancelled(Exception):
 class Job:
     """Something that takes a while: one after the other, with progress, and it can be stopped."""
 
-    def __init__(self, number, film, label, work):
-        self.id, self.film, self.label, self.work = number, film, label, work
+    def __init__(self, number, film, label, work, writes=False):
+        self.id, self.film, self.label, self.work, self.writes = number, film, label, work, writes
         self.state, self.step, self.done, self.total, self.notes, self.cancel, self.began = "waiting", "", 0.0, 1.0, [], False, None
         self.first = 0.0
 
@@ -117,7 +117,7 @@ class Job:
         return round((time.monotonic() - self.began) / (self.done - self.first) * max(0, self.total - self.done))
 
     def shown(self):
-        return {"id": self.id, "film": self.film, "label": self.label, "state": self.state, "step": self.step,
+        return {"id": self.id, "film": self.film, "label": self.label, "writes": self.writes, "state": self.state, "step": self.step,
                 "share": min(1.0, self.done / self.total) if self.total else 0.0, "left": self.left(), "notes": self.notes[-5:]}
 
 
@@ -128,14 +128,10 @@ class Program:
         os.chdir(self.home)                                 # secret files in the setup are named relative to it
         sys.path.insert(0, os.path.join(self.home, "packages"))
         for folder in ("rooms", "library"):
-            if not os.path.isdir(folder):
-                os.makedirs(folder)
-                if folder == "library" and os.path.isdir(os.path.join(ROOT, "library")):
-                    for name in os.listdir(os.path.join(ROOT, "library")):
-                        shutil.copy(os.path.join(ROOT, "library", name), folder)
+            os.makedirs(folder, exist_ok=True)
         self.lock, self.jobs, self.line, self.extra, self.opened = threading.RLock(), [], queue.Queue(), {}, ""
         self.session, self.idle, self.found, self.trying = None, (0.0, None), None, threading.Lock()
-        self.asking, self.shelf = threading.Lock(), {}
+        self.asking, self.shelf, self.offered = threading.Lock(), {}, (0.0, [])
         threading.Thread(target=self._worker, daemon=True).start()
 
     # ---- settings
@@ -206,7 +202,13 @@ class Program:
     def folder(self, name, path):
         """Where measurements and stills go: next to the film if there are some already, otherwise into our own folder."""
         beside = analysis.stem(path) + ".scenes" if path else ""
-        return beside if beside and os.path.isdir(beside) else os.path.join("work", name)
+        ours = path.startswith(os.path.join(ROOT, "demo") + os.sep) and name != "demo"      # a copy of the example works in a folder of its own
+        return beside if beside and not ours and os.path.isdir(beside) else os.path.join("work", name)
+
+    @staticmethod
+    def before(film):
+        """The version before the last big change: a new analysis, a shared file."""
+        return os.path.join("work", film, "before.fx.json")
 
     def cards(self):
         out = []
@@ -219,6 +221,7 @@ class Program:
             folder = self.folder(name, f["path"])
             out.append({"id": name, "title": doc["title"], "aka": doc.get("aka", []), "series": doc.get("series", ""), "duration": doc["duration"],
                         "effects": len(doc["events"]), "directed": bool(doc.get("scenes")), "example": f["example"], "path": f["path"],
+                        "edited": bool(doc.get("edited")), "before": os.path.exists(self.before(name)),
                         "there": bool(f["path"]) and os.path.exists(f["path"]), "scenes": len((read(os.path.join(folder, "measured.json")) or {}).get("scenes", [])),
                         "answer": os.path.exists(os.path.join(folder, "answer.json")), "stopped": os.path.exists(os.path.join(folder, "answer.part.json"))})
         return sorted(out, key=lambda c: (c["example"], c["title"].casefold()))
@@ -236,7 +239,7 @@ class Program:
             "services": {k: {x: p.get(x) for x in ("label", "local", "key", "key_optional", "ask_url", "url", "model", "per_request", "note")} for k, p in providers.PROVIDERS.items()},
             "ai": {"use": ai.get("use", ""), "services": {n: self.without_secret(s) for n, s in ai.get("services", {}).items()}},
             "claude_ready": self.claude_ready(), "tools": {t: bool(shutil.which(t)) for t in ("ffmpeg", "ffprobe", "adb")},
-            "home": self.home, "found": self.found, "last_room": setup.get("room", ""), "opened": self.opened}
+            "shared_first": setup.get("shared_first", True), "home": self.home, "found": self.found, "last_room": setup.get("room", ""), "opened": self.opened}
 
     @staticmethod
     def claude_ready():
@@ -287,11 +290,14 @@ class Program:
                 job.state = "failed"
                 job.notes.append(str(e) if isinstance(e, (ValueError, ConnectionError, RuntimeError)) else f"{type(e).__name__}: {e}")
 
-    def job(self, film, label, work):
+    def busy(self, film):
+        return any(j.film == film and j.writes and j.state in ("waiting", "running") for j in self.jobs)
+
+    def job(self, film, label, work, writes=False):
         with self.lock:
             if any(j.film == film and j.label == label and j.state in ("waiting", "running") for j in self.jobs):
                 raise ValueError("This is already running")
-            job = Job(len(self.jobs) + 1, film, label, work)
+            job = Job(len(self.jobs) + 1, film, label, work, writes)
             self.jobs.append(job)
         self.line.put(job)
         return {"job": job.id}
@@ -317,16 +323,15 @@ class Program:
             raise ValueError(f"There is no file {path}")
         taken = set(self.films())
         if path.endswith(".json"):
-            doc = cues.load(path)
+            doc = cues.clean(read(path))
+            doc.pop("edited", None)
             name = slug(doc["title"], taken)
             cues.save(os.path.join("library", name + ".fx.json"), doc)
             return {"film": name}
         self.need_ffmpeg()
-        same = next((n for n, f in self.films().items() if f["path"] and os.path.abspath(f["path"]) == path), None)
-        if same:
-            raise ValueError(f"\"{self.document(same)['title']}\" is already in the library")
+        self.not_twice(path)
         title = analysis.nice_title(path)
-        waiting = next((n for n, d in ((c["id"], c) for c in self.cards()) if d["title"].casefold() == title.casefold() and not d["path"]), None)
+        waiting = self.waiting(title)
         name = waiting or slug(title, taken | {j.film for j in self.jobs if j.state in ("waiting", "running")})
         folder = self.folder(name, path)
 
@@ -339,15 +344,28 @@ class Program:
             job.notes.append(analysis.summary(self.document(name)))
         return self.job(name, f"Measure {title}", work)
 
+    def not_twice(self, path):
+        same = next((n for n, f in self.films().items() if f["path"] and os.path.abspath(f["path"]) == path and not f["example"]), None)
+        if same:
+            raise ValueError(f"\"{self.document(same)['title']}\" is already in the library")
+
+    def waiting(self, title):
+        """An effect file with this title that came without its film."""
+        return next((c["id"] for c in self.cards() if c["title"].casefold() == title.casefold() and not c["path"]), None)
+
     def do_link_film(self, film, path):
         """Give an effect file that came without a film its film file, or tell where a moved file is now."""
         self.own(film)
         path = os.path.abspath(os.path.expanduser(path))
         if not os.path.isfile(path):
             raise ValueError(f"There is no file {path}")
-        length, wanted = analysis.signals.probe(path)["duration"], self.document(film)["duration"]
         self.link(film, path)
-        return {"note": f"The film is {abs(length - wanted):.0f} s {'longer' if length > wanted else 'shorter'} than the effect file expects. It may be another cut" if abs(length - wanted) > 5 else ""}
+        return {"note": self.other_cut(path, self.document(film)["duration"])}
+
+    @staticmethod
+    def other_cut(path, wanted):
+        length = analysis.signals.probe(path)["duration"]
+        return f"The film is {abs(length - wanted):.0f} s {'longer' if length > wanted else 'shorter'} than the effect file expects. It may be another cut" if abs(length - wanted) > collection.SAME_CUT else ""
 
     def link(self, name, path):
         with self.lock:
@@ -363,17 +381,141 @@ class Program:
         return film
 
     def do_edit_film(self, film, title, aka, series):
-        doc = cues.load(self.own(film)["fx"])
         if not title.strip():
             raise ValueError("The film needs a title")
-        doc["title"] = title.strip()
-        for key, value in (("aka", [a.strip() for a in aka if a.strip()]), ("series", series.strip())):
-            doc.pop(key, None)
-            if value:
-                doc[key] = value
-        head = {k: doc[k] for k in ("format", "title", "aka", "series") if k in doc}
-        cues.save(os.path.join("library", film + ".fx.json"), {**head, **doc})
+        with self.lock:
+            doc = cues.load(self.own(film)["fx"])
+            doc["title"] = title.strip()
+            for key, value in (("aka", [a.strip() for a in aka if a.strip()]), ("series", series.strip())):
+                doc.pop(key, None)
+                if value:
+                    doc[key] = value
+            head = {k: doc[k] for k in ("format", "title", "aka", "series") if k in doc}
+            cues.save(os.path.join("library", film + ".fx.json"), {**head, **doc})
         return {}
+
+    def do_save_effects(self, film, events):
+        """What was changed by hand in the timeline. Examples stay as they are: the first change makes a copy in the library."""
+        with self.lock:
+            f = self.film(film)
+            if self.busy(film):
+                raise ValueError("This film is being analysed right now. Change its effects when that is done")
+            doc = cues.load(f["fx"])
+            doc.update(events=cues.checked(events, doc["duration"]), edited=True)
+            if not f["example"] and film not in self.extra:
+                cues.save(f["fx"], doc)
+                return {"film": film, "copy": False}
+            name = slug(doc["title"], set(self.films()) | {"demo"})
+            cues.save(os.path.join("library", name + ".fx.json"), doc)
+            if f["path"]:
+                self.link(name, os.path.abspath(f["path"]))
+            return {"film": name, "copy": True}
+
+    def do_swap_version(self, film):
+        """Back to the version before the last analysis, and with the next click forward again."""
+        with self.lock:
+            f, before = self.own(film), self.before(film)
+            if self.busy(film):
+                raise ValueError("This film is being analysed right now")
+            if not os.path.exists(before):
+                raise ValueError("There is no version before this one")
+            now, old = cues.load(f["fx"]), cues.load(before)
+            for k in ("title", "aka", "series", "timing"):          # names and timing belong to the film, not to the version
+                old.pop(k, None)
+                if k in now:
+                    old[k] = now[k]
+            cues.save(before, now)
+            cues.save(f["fx"], old)
+        return {}
+
+    # ---- sharing
+    def shelf_address(self):
+        return os.environ.get("CINEHOMEFX_SHARED") or self.setup().get("shared") or collection.ADDRESS
+
+    def offers(self):
+        """The list of the shared collection, asked for again after five minutes."""
+        asked, entries = self.offered
+        if not asked or time.monotonic() - asked > 300:
+            entries = collection.listing(self.shelf_address())
+            self.offered = (time.monotonic(), entries)
+        return entries
+
+    def do_shared(self):
+        """Everything in the shared collection, and what of it is in the library already."""
+        mine = list(self.library().values())
+        return [{**e, "mine": any(collection.same_film([e], d) for d in mine)} for e in self.offers()]
+
+    def do_shared_first(self, on):
+        self.save_setup(lambda s: s.update(shared_first=bool(on)))
+        return {}
+
+    def do_shared_for(self, path="", film=""):
+        """Has somebody shared effects for this film already? For a new film file or for one in the library."""
+        if film:
+            doc = cues.load(self.own(film)["fx"])
+            found = {e["file"]: e for n in [doc["title"], *doc.get("aka", [])] for e in collection.matching(self.offers(), f"{doc.get('series', '')} {n}".strip(), doc["duration"])}
+            return {"title": doc["title"], "matches": sorted(found.values(), key=lambda e: abs(e["differs"]))[:5], "trouble": ""}
+        path = os.path.abspath(os.path.expanduser(path))
+        if not os.path.isfile(path):
+            raise ValueError(f"There is no file {path}")
+        title = analysis.nice_title(path)
+        out = {"title": title, "matches": [], "trouble": ""}
+        if path.endswith(".json") or not self.setup().get("shared_first", True):
+            return out
+        self.need_ffmpeg()
+        self.not_twice(path)
+        if not self.waiting(title):
+            try:
+                out["matches"] = collection.matching(self.offers(), title, analysis.signals.probe(path)["duration"])
+            except ConnectionError as e:                    # without the internet the film is simply measured
+                out["trouble"] = str(e)
+        return out
+
+    def do_take_shared(self, file, path="", film=""):
+        """Put a shared effect file into the library: for a new film file, for a film that is there, or without a film yet."""
+        doc = collection.fetch(file, self.shelf_address())
+        if film:
+            with self.lock:
+                f = self.own(film)
+                if self.busy(film):
+                    raise ValueError("This film is being analysed right now")
+                old = cues.load(f["fx"])
+                os.makedirs(os.path.dirname(self.before(film)), exist_ok=True)
+                cues.save(self.before(film), old)
+                aka = {library.plain(n): n for n in [*doc.get("aka", []), doc["title"], *old.get("aka", [])]}
+                aka.pop(library.plain(old["title"]), None)
+                doc.update(title=old["title"], aka=list(aka.values()), timing={**doc.get("timing", {}), **old.get("timing", {})})
+                if old.get("series"):
+                    doc["series"] = old["series"]
+                cues.save(f["fx"], {k: v for k, v in doc.items() if v})
+            return {"film": film, "note": self.other_cut(f["path"], doc["duration"]) if f["path"] and os.path.exists(f["path"]) else ""}
+        path = os.path.abspath(os.path.expanduser(path)) if path else ""
+        note = ""
+        if path:
+            self.not_twice(path)
+            note = self.other_cut(path, doc["duration"])
+        with self.lock:
+            name = slug(doc["title"], set(self.films()))
+            cues.save(os.path.join("library", name + ".fx.json"), doc)
+            if path:
+                self.link(name, path)
+        return {"film": name, "note": note}
+
+    def do_share(self, film):
+        """What becomes public, and where to propose it. Nothing is sent from here: the person does that on GitHub."""
+        doc = cues.clean(cues.load(self.own(film)["fx"]))
+        if not doc["events"]:
+            raise ValueError("There are no effects to share yet")
+        there, trouble, same = None, "", False
+        try:
+            entries = self.offers()
+            there = collection.same_film(entries, doc)
+            same = bool(there) and there["effects"] == len(doc["events"]) and collection.fetch(there["file"], self.shelf_address())["events"] == doc["events"]
+        except (ConnectionError, ValueError) as e:
+            entries, trouble = [], str(e)
+        name = there["file"] if there else slug(f"{doc.get('series', '')} {doc['title']}", {e["file"][:-8] for e in entries}) + ".fx.json"
+        return {"file": name, "text": cues.text(doc), "there": bool(there), "same": same, "trouble": trouble, "effects": len(doc["events"]), "timing": bool(doc.get("timing")),
+                "address": collection.PROJECT + (f"edit/main/shared/{name}" if there else f"new/main/shared?filename={name}")}
 
     def do_forget_film(self, film):
         """Takes the effect file and our own working files away; the film itself is never touched."""
@@ -408,8 +550,8 @@ class Program:
                 analysis.ask(folder, described, provider, job.progress, job.notes.append)
                 job.notes.append(f"{provider.model}: {provider.used[0]:,} tokens read, {provider.used[1]:,} written")
             judged = analysis.read_answer(folder, data, job.notes.append) if how in ("ai", "answer") else None
-            job.notes.append(analysis.summary(analysis.write(out, title, data, judged)))
-        return self.job(film, {"ai": "AI direction", "stills": "Stills", "answer": "Use the answer", "measure": "Measure again"}[how] + f" for {title}", work)
+            job.notes.append(analysis.summary(analysis.write(out, title, data, judged, self.before(film))))
+        return self.job(film, {"ai": "AI direction", "stills": "Stills", "answer": "Use the answer", "measure": "Measure again"}[how] + f" for {title}", work, writes=how != "stills")
 
     def do_preview(self, film):
         """Ready to play, or a job that makes a copy the window can play."""
@@ -716,10 +858,11 @@ class Program:
         return {}
 
     def save_head(self, name, **more):
-        path = os.path.join("library", name + ".fx.json")
-        doc = cues.load(path)
-        doc.update(more)
-        cues.save(path, doc)
+        with self.lock:
+            path = os.path.join("library", name + ".fx.json")
+            doc = cues.load(path)
+            doc.update(more)
+            cues.save(path, doc)
 
     # ---- the computer around it
     def do_pick(self, kind="film"):
@@ -730,6 +873,15 @@ class Program:
             out = subprocess.run([sys.executable, "-c", "import tkinter, tkinter.filedialog as d; r = tkinter.Tk(); r.withdraw(); r.attributes('-topmost', True); print(d.askopenfilename())"],
                                  capture_output=True, text=True)
         return {"path": out.stdout.strip()}
+
+    def do_reveal(self, film):
+        """Show the effect file in the file manager, ready to be sent to a friend."""
+        path = os.path.abspath(self.own(film)["fx"])
+        if sys.platform == "linux":
+            subprocess.Popen(["xdg-open", os.path.dirname(path)])
+        else:
+            subprocess.Popen(["open", "-R", path] if sys.platform == "darwin" else f'explorer /select,"{path}"')
+        return {}
 
     def do_show(self, film=""):
         """Open the folder with our files, or the one with a film's stills, in the file manager."""

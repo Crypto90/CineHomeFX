@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shutil
 
 from . import ai, cues, detect, director, signals
 
@@ -74,14 +75,18 @@ def read_answer(folder, data, tell=print):
     return judged
 
 
-def write(out, title, data, judged=None):
-    """Build the effect file. What people added by hand (title, other names, timing) survives a new analysis."""
+def write(out, title, data, judged=None, keep=None):
+    """Build the effect file. The names and the timing people gave it survive a new analysis; the version before,
+    maybe with effects changed by hand, is copied to `keep`."""
     doc = cues.document(title, data["duration"], director.direct(data["candidates"], judged))
     if judged:
         doc["scenes"] = judged["settings"]
     if os.path.exists(out):
         with open(out, encoding="utf-8") as f:
             doc.update({k: v for k, v in json.load(f).items() if k in ("title", "aka", "series", "timing")})
+        if keep:
+            os.makedirs(os.path.dirname(os.path.abspath(keep)), exist_ok=True)
+            shutil.copyfile(out, keep)
     cues.save(out, doc)
     return doc
 

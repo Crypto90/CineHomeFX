@@ -1,0 +1,6 @@
+{
+  "format": "cinehomefx/0.1",
+  "films": [
+    {"file": "sintel.fx.json", "title": "Sintel", "aka": ["Sintel - Open Movie by Blender Foundation"], "duration": 888.03, "effects": 95, "directed": true, "edited": false}
+  ]
+}

@@ -10,7 +10,7 @@ film.mp4 ──► measure ──► AI direction ──► film.fx.json ──�
              sound                         everyone          home
 ```
 
-<p align="center"><img src="docs/program.jpg" alt="The program: film, timeline of effects and the room from above during an explosion" width="100%"></p>
+<p align="center"><img src="docs/program.jpg" alt="The program: film, timeline with a chosen effect and the room from above during an explosion" width="100%"></p>
 
 ## Getting started
 
@@ -30,8 +30,8 @@ Ready-made downloads that bring Python and ffmpeg along do not exist yet.
 | Area | What it is for |
 |---|---|
 | **Watch** | Shows what the player is running and starts the effects. *Rehearsal* only shows what would happen, *Live* switches the devices. Effects can be moved earlier or later while the film runs. |
-| **Films** | Add a film and get its effect file, with or without AI direction. Finished effect files (`.fx.json`) from others are added the same way. |
-| **Room** | Room, seats and devices from above, next to the film and its timeline. Changes are saved by themselves and can be undone. |
+| **Films** | Add a film and get its effect file: a shared one if somebody has analysed the film already, otherwise a new one, with or without AI direction. |
+| **Room** | Room, seats and devices from above, next to the film and its timeline. Effects and devices can be moved and changed here. Changes are saved by themselves and can be undone. |
 | **Setup** | Finds players, hubs and lights on the home network. Player, hubs and the AI service are chosen and tested here. |
 
 The program runs on your computer and answers only to it. In a copy of the project your data stays in that folder;
@@ -60,6 +60,36 @@ model that can look at pictures will do. Choose one in the setup; "Test with one
   a folder. Put the answer next to them as `answer.json`, then choose "Use answer.json".
 
 A new service that speaks the OpenAI dialect is one entry in `cinehomefx/ai_providers.json`.
+
+## Changing effects by hand
+
+In the timeline of the room area, view "Effects":
+
+- **Move:** drag the bar. Drag one of its ends to make it longer or shorter. A shorter time span makes this more precise.
+- **Stronger or weaker, another direction, colour or kind:** click the bar; the fields appear under the timeline.
+- **New:** "Add an effect" puts one at the current position of the film. "Duplicate" repeats the chosen one.
+- **Delete:** the button or the Delete key.
+- **Keys:** the arrow keys move the chosen effect by 0.1 s, with Shift by 1 s; + and − change its strength.
+
+Everything can be undone. The included example stays as it is; changing it makes a copy. A new analysis replaces the effects,
+but the version before is kept: "More" at the film, then "Go back to the version before". The limits under
+[Safety](#safety) apply to effects made by hand as well.
+
+## Sharing effect files
+
+A film only has to be analysed once. Finished effect files are collected in [`shared/`](shared/), and the program
+looks there first when a film is added. If there is something for it, nothing is measured and no AI is asked.
+
+- **Using them:** add a film as usual, or look through the collection under "Films". If the length of your film differs, the
+  program says so, because it is probably another cut.
+- **Adding yours:** "Share" at a film shows what becomes public, copies the file and opens the right page on GitHub, where you
+  propose it with your own account. The program itself sends nothing. For friends, the file alone is enough.
+- **Privacy:** the program downloads the whole list and searches it on your computer. GitHub only sees which file is then
+  fetched. Looking there first can be switched off.
+- **Safety:** files from others are rebuilt from the known parts, everything else is dropped, and the limits for flashes, heat
+  and mist are applied on your computer, whatever the file says.
+
+Proposals are checked automatically. After they are accepted, GitHub updates the list by itself.
 
 ## Rooms and devices
 
@@ -181,19 +211,20 @@ python3 -m cinehomefx preview film.mkv           # look at it
 python3 -m cinehomefx drivers                    # all players, connections, AI services and device types
 python3 -m cinehomefx find                       # what is on the home network?
 python3 -m cinehomefx probe                      # what does the player report right now?
-python3 -m cinehomefx follow --title "Sintel"    # rehearsal, only shows what it would do
-python3 -m cinehomefx follow --title "Sintel" --live
+python3 -m cinehomefx follow --title "Sintel"    # rehearsal, only shows what it would do; effects from library/
+python3 -m cinehomefx follow --title "Sintel" --library shared --live     # effects from shared/, really switches
+python3 -m cinehomefx.collection shared          # check the shared effect files and write their list
 ```
 
 The settings are in `setup.json`. `setup.example.json` shows what goes in there.
 
 ## Status
 
-Done: the program, analysis, file format, room planning, AI direction with eight kinds of service, following along with
-six players and 17 connections.
+Done: the program, analysis, file format, room planning, changing effects by hand, the shared collection, AI direction with
+eight kinds of service, following along with six players and 17 connections.
 Run for real so far: the Mac app, and as players VLC and an Nvidia Shield with SmartTube, Netflix and Plex.
 **Not yet:** no real device has been switched, no AI service has been asked through the program (all are tested against
-stand-ins), and the program has not been opened on Windows or Linux. The start-up times in the catalogue are estimates
+stand-ins), nobody has proposed an effect file from another GitHub account, and the program has not been opened on Windows or Linux. The start-up times in the catalogue are estimates
 and need to be measured.
 
 First real film: "Sintel" (Blender Foundation, CC BY, 14:48 min, 5.1 sound). The thresholds were tuned on it:
@@ -208,5 +239,5 @@ Tests: `python3 -m unittest discover tests`. Format: [docs/FORMAT.md](docs/FORMA
 
 ## Credits
 
-The included effect file `library/sintel.fx.json` describes the film "Sintel",
+The effect file `shared/sintel.fx.json` describes the film "Sintel",
 © Blender Foundation, [durian.blender.org](https://durian.blender.org), licensed CC BY 3.0. The film itself is not included.

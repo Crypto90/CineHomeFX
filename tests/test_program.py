@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.dirname(os.path.abspath(__file__))]
 
-from cinehomefx import ai, cues, discover, outputs, planner, program, providers, server  # noqa: E402
+from cinehomefx import ai, collection, cues, discover, outputs, planner, program, providers, server  # noqa: E402
 from test_follow import FakeHome  # noqa: E402
 
 
@@ -44,7 +44,10 @@ class Service:
                 for k, v in {**more, "Content-Length": str(len(data))}.items():
                     self.send_header(k, v)
                 self.end_headers()
-                self.wfile.write(data)
+                try:
+                    self.wfile.write(data)
+                except (BrokenPipeError, ConnectionResetError):      # the program had seen enough
+                    self.close_connection = True
 
             do_GET = do_POST = do_PUT = handle_one
 
@@ -366,6 +369,205 @@ class Films(InTemporaryHome):
         going.wait(5)
         self.p.do_cancel(number)
         self.assertEqual(self.finished(5)["state"], "stopped")
+
+
+class ByHand(InTemporaryHome):
+    """Moving, deleting and strengthening effects in the timeline."""
+
+    def setUp(self):
+        super().setUp()
+        cues.save(os.path.join("library", "gift.fx.json"), {**cues.document("Gift", 90, [cues.event(1, 2, "wind", 0.5, why="Breeze"), cues.event(30, 1, "hit", 0.6)]),
+                                                            "aka": ["The Gift"], "timing": {"tv": [[0, 4]]}})
+
+    def card(self, name="gift"):
+        return next(c for c in self.p.cards() if c["id"] == name)
+
+    def test_changes_are_kept(self):
+        wind, hit = self.p.document("gift")["events"]
+        self.assertFalse(self.card()["edited"])
+        added = {"t": 5, "dur": 0.2, "effect": "flash", "level": 0.7, "color": "#FFFFFF", "src": "hand", "id": "h1", "junk": 1}
+        self.assertEqual(self.p.do_save_effects("gift", [added, {**hit, "t": 12.34, "level": 0.9, "src": "hand"}]), {"film": "gift", "copy": False})
+        doc = self.p.document("gift")
+        self.assertEqual([(e["id"], e["t"], e["level"], e["src"]) for e in doc["events"]], [("h1", 5.0, 0.7, "hand"), (hit["id"], 12.34, 0.9, "hand")])
+        self.assertNotIn("junk", doc["events"][0])
+        self.assertEqual((doc["aka"], doc["timing"], self.card()["edited"]), (["The Gift"], {"tv": [[0, 4]]}, True))
+        self.assertEqual(self.p.library()["gift"]["events"], doc["events"])          # the next evening uses them
+
+    def test_nonsense_is_refused_and_changes_nothing(self):
+        before = self.p.document("gift")
+        for bad in ({"t": 95, "dur": 1, "effect": "wind", "level": 1}, {"t": 1, "dur": 0, "effect": "wind", "level": 1}, {"t": 1, "dur": 1, "effect": "laser", "level": 1},
+                    {"t": 1, "dur": 1, "effect": "wind"}, {"t": float("nan"), "dur": 1, "effect": "wind", "level": 1}, {"t": 1, "dur": 1, "effect": "glow", "level": 1, "color": "red"},
+                    {"t": 1, "dur": 1, "effect": "glow", "level": 1, "color": 7}, "wind", None):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                self.p.do_save_effects("gift", [bad])
+        with self.assertRaises(ValueError):
+            self.p.do_save_effects("gift", {"t": 1})
+        self.assertEqual(self.p.document("gift"), before)
+
+    def test_double_and_missing_ids_are_sorted_out(self):
+        e = {"t": 1, "dur": 1, "effect": "wind", "level": 0.5}
+        self.p.do_save_effects("gift", [{**e, "id": "h0"}, {**e, "id": "h0"}, e, {**e, "id": "<b>"}])
+        ids = [x["id"] for x in self.p.document("gift")["events"]]
+        self.assertEqual(len(set(ids)), 4)
+        self.assertNotIn("<b>", ids)
+
+    def test_the_example_is_copied_not_changed(self):
+        example = self.p.document("demo")
+        self.assertEqual(self.p.do_save_effects("demo", example["events"][:-1]), {"film": "demo-2", "copy": True})
+        self.assertEqual(self.p.document("demo"), example)
+        self.assertEqual(len(self.p.document("demo-2")["events"]), len(example["events"]) - 1)
+        self.assertTrue(self.card("demo-2")["there"])
+        self.assertTrue(self.p.folder("demo-2", self.p.film("demo-2")["path"]).startswith("work"))      # never into the example's folder
+
+    def test_a_new_analysis_keeps_the_version_before(self):
+        path = os.path.join(self.tmp.name, "Gift.mp4")
+        shutil.copy(os.path.join(ROOT, "demo", "demo.mp4"), path)
+        self.p.do_link_film("gift", path)
+        mine = [{"t": 3, "dur": 4, "effect": "warmth", "level": 0.8, "why": "Mine"}]
+        self.p.do_save_effects("gift", mine)
+        with self.assertRaisesRegex(ValueError, "no version before"):
+            self.p.do_swap_version("gift")
+        self.p.do_direct("gift", "measure")
+        with self.assertRaisesRegex(ValueError, "being analysed"):
+            self.p.do_save_effects("gift", mine)
+        self.assertEqual(self.finished()["state"], "done")
+        self.assertEqual((self.card()["edited"], self.card()["before"]), (False, True))
+        measured = self.p.document("gift")["events"]
+        self.p.do_edit_film("gift", "The Present", [], "")
+        self.p.do_swap_version("gift")
+        doc = self.p.document("gift")
+        self.assertEqual(([e["why"] for e in doc["events"]], doc["edited"], doc["title"], "aka" in doc), (["Mine"], True, "The Present", False))
+        self.p.do_swap_version("gift")
+        self.assertEqual(self.p.document("gift")["events"], measured)
+
+
+class SharedCollection(InTemporaryHome):
+    """Effect files from other people, against a stand-in for the folder on GitHub."""
+
+    def setUp(self):
+        super().setUp()
+        self.files = {"gift.fx.json": {**cues.document("Gift", 90, [cues.event(1, 2, "wind", 0.5, why="Breeze")]), "aka": ["Das Geschenk"], "scenes": [{"t": 0, "end": 90, "setting": "Beach"}]},
+                      "gift-2.fx.json": cues.document("Gift", 300, [cues.event(1, 2, "wind", 0.5)])}
+        self.broken = {}
+        self.s = Service(self.answer)
+        self.addCleanup(self.s.close)
+        self.p.save_setup(lambda setup: setup.update(shared=self.s.url))
+
+    def answer(self, method, path, body, headers):
+        name = path.strip("/")
+        if name in self.broken:
+            return self.broken[name]
+        if name == "index.json":
+            return json.loads(collection.index([collection.entry(n, d) for n, d in self.files.items()]))
+        return self.files[name] if name in self.files else (404, {}, {})
+
+    def film(self, name="Gift.2020.1080p.mp4"):
+        path = os.path.join(self.tmp.name, name)
+        shutil.copy(os.path.join(ROOT, "demo", "demo.mp4"), path)
+        return path
+
+    def test_a_film_that_was_analysed_before_is_not_analysed_again(self):
+        path = self.film()
+        found = self.p.do_shared_for(path)
+        self.assertEqual((found["title"], [(m["file"], m["differs"]) for m in found["matches"]]), ("Gift", [("gift.fx.json", 0.0), ("gift-2.fx.json", -210.0)]))
+        self.assertEqual(self.p.do_take_shared("gift.fx.json", path), {"film": "gift", "note": ""})
+        card = next(c for c in self.p.cards() if c["id"] == "gift")
+        self.assertEqual((card["there"], card["directed"], card["edited"], self.p.do_jobs()), (True, True, False, []))
+        self.assertTrue(all("Gift" not in seen[1] and seen[2] is None for seen in self.s.seen))     # no title leaves the computer
+        self.assertEqual({e["file"]: e["mine"] for e in self.p.do_shared()}, {"gift.fx.json": True, "gift-2.fx.json": False})      # the other cut can still be added
+        with self.assertRaisesRegex(ValueError, "already in the library"):
+            self.p.do_shared_for(path)
+
+    def test_another_cut_is_pointed_out(self):
+        self.assertIn("another cut", self.p.do_take_shared("gift-2.fx.json", self.film())["note"])
+
+    def test_without_internet_the_film_is_simply_measured(self):
+        path = self.film()
+        self.p.save_setup(lambda setup: setup.update(shared="http://127.0.0.1:9/"))
+        found = self.p.do_shared_for(path)
+        self.assertEqual(found["matches"], [])
+        self.assertIn("cannot be reached", found["trouble"])
+        with self.assertRaisesRegex(ConnectionError, "cannot be reached"):
+            self.p.do_shared()
+
+    def test_it_can_be_switched_off(self):
+        self.p.do_shared_first(False)
+        self.assertEqual(self.p.do_shared_for(self.film())["matches"], [])
+        self.assertEqual(self.s.seen, [])
+
+    def test_for_a_film_that_is_there(self):
+        cues.save(os.path.join("library", "mine.fx.json"), {**cues.document("Das Geschenk", 91, [cues.event(5, 1, "hit", 1)]), "timing": {"tv": [[0, 4]]}})
+        self.assertEqual([m["file"] for m in self.p.do_shared_for(film="mine")["matches"]], ["gift.fx.json"])
+        self.p.do_take_shared("gift.fx.json", film="mine")
+        doc = self.p.document("mine")
+        self.assertEqual((doc["title"], doc["aka"], doc["timing"], [e["effect"] for e in doc["events"]]), ("Das Geschenk", ["Gift"], {"tv": [[0, 4]]}, ["wind"]))
+        self.p.do_swap_version("mine")
+        self.assertEqual([e["effect"] for e in self.p.document("mine")["events"]], ["hit"])
+
+    def test_files_from_the_internet_are_not_trusted(self):
+        good = self.files["gift.fx.json"]
+        self.files["gift.fx.json"] = {**good, "path": "/etc/passwd", "events": [{**good["events"][0], "id": "../x", "run": "rm", "why": "x" * 5000, "src": "?"}]}
+        self.p.do_take_shared("gift.fx.json")
+        doc = self.p.document("gift")
+        self.assertEqual(set(doc) - {"format", "title", "duration", "aka", "scenes", "events"}, set())
+        self.assertEqual({k: v for k, v in doc["events"][0].items() if k in ("id", "src", "run")}, {"id": "h0", "src": "signal"})
+        self.assertEqual(len(doc["events"][0]["why"]), 300)
+        for name in ("../setup.json", "x.json", "https://example.com/a.fx.json", "A.fx.json", "gift.fx.json\n"):
+            with self.assertRaises(ValueError, msg=name):
+                self.p.do_take_shared(name)
+        for bad in ({**good, "events": []}, {**good, "duration": -1}, {**good, "duration": True}, {**good, "title": 5}, {**good, "scenes": [1]}, {**good, "timing": {"tv": 3}}, {**good, "aka": 3},
+                    {**good, "events": [{"t": 1}]}, {**good, "format": "other"}, [], "text"):
+            self.files["gift.fx.json"] = bad
+            with self.assertRaises((ValueError, ConnectionError), msg=str(bad)[:80]):
+                self.p.do_take_shared("gift.fx.json")
+        self.broken["gift.fx.json"] = b"[" + b"1," * collection.BIGGEST
+        with self.assertRaisesRegex(ConnectionError, "far too big"):
+            self.p.do_take_shared("gift.fx.json")
+        self.assertEqual([n for n in self.p.films()], ["gift", "demo"])
+
+    def test_a_strange_list_does_no_harm(self):
+        self.broken["index.json"] = {"format": "cinehomefx/0.1", "films": [{"file": "../a.fx.json", "title": "Gift", "duration": 90}, {"file": "a.fx.json", "title": 5}, 7, {"file": "b.fx.json", "title": "B", "duration": "x"},
+                                                                           {"file": "c.fx.json", "title": "C", "duration": 60, "aka": "no", "effects": 3}]}
+        self.assertEqual([e["file"] for e in self.p.do_shared()], ["c.fx.json"])
+        self.p.offered = (0.0, [])
+        self.broken["index.json"] = {"format": "cinehomefx/9", "films": []}
+        with self.assertRaisesRegex(ConnectionError, "Update CineHomeFX"):
+            self.p.do_shared()
+
+    def test_sharing(self):
+        cues.save(os.path.join("library", "own.fx.json"), {**cues.document("Ünique Film", 60, [cues.event(5, 1, "hit", 1, why="Bang")]), "secret": "x"})
+        r = self.p.do_share("own")
+        self.assertEqual((r["file"], r["there"], r["address"]), ("uenique-film.fx.json", False, "https://github.com/Crypto90/CineHomeFX/new/main/shared?filename=uenique-film.fx.json"))
+        self.assertEqual(cues.clean(json.loads(r["text"])), json.loads(r["text"]))
+        self.assertNotIn("secret", r["text"])
+        self.p.do_take_shared("gift.fx.json")
+        self.assertTrue(self.p.do_share("gift")["same"])
+        self.p.do_save_effects("gift", [{**self.p.document("gift")["events"][0], "level": 1}])
+        r = self.p.do_share("gift")
+        self.assertEqual((r["there"], r["same"], r["address"]), (True, False, "https://github.com/Crypto90/CineHomeFX/edit/main/shared/gift.fx.json"))
+        self.p.save_setup(lambda setup: setup.update(shared="http://127.0.0.1:9/"))
+        self.p.offered = (0.0, [])
+        self.assertIn("cannot be reached", self.p.do_share("own")["trouble"])
+        with self.assertRaises(ValueError):
+            self.p.do_share("demo")
+
+    def test_the_folder_in_this_project_is_in_order(self):
+        entries, problems = collection.check(os.path.join(ROOT, "shared"))
+        self.assertEqual(problems, [])
+        with open(os.path.join(ROOT, "shared", "index.json"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), collection.index(entries), "run: python3 -m cinehomefx.collection shared")
+
+    def test_problems_in_the_folder_are_found(self):
+        os.makedirs("shelf")
+        cues.save("shelf/a.fx.json", self.files["gift.fx.json"])
+        cues.save("shelf/b.fx.json", self.files["gift.fx.json"])
+        cues.save("shelf/c.fx.json", self.files["gift-2.fx.json"])
+        cues.save("shelf/Bad Name.fx.json", self.files["gift-2.fx.json"])
+        with open("shelf/d.fx.json", "w") as f:
+            f.write("{")
+        entries, problems = collection.check("shelf")
+        self.assertEqual([e["file"] for e in entries], ["a.fx.json", "c.fx.json"])
+        self.assertEqual([p.split(":")[0] for p in problems], ["Bad Name.fx.json", "b.fx.json", "d.fx.json"])
 
 
 class Evening(InTemporaryHome):

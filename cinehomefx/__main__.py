@@ -32,7 +32,7 @@ def analyze(args):
         data = analysis.measure(args.film, folder, bar)
     judged = analysis.read_answer(folder, data) if args.answer or args.ai is not None else None
     out = args.out or analysis.stem(args.film) + ".fx.json"
-    print(f"{out}: {analysis.summary(analysis.write(out, analysis.nice_title(args.film), data, judged))}")
+    print(f"{out}: {analysis.summary(analysis.write(out, analysis.nice_title(args.film), data, judged, os.path.join(folder, 'before.fx.json')))}")
 
 
 def gui(args):

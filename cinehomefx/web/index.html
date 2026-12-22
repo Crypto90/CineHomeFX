@@ -59,16 +59,23 @@
 
 <main id="films" class="single" hidden>
   <div class="head"><h2 class="big">Films</h2><button id="addfilm" class="main push">Add a film</button></div>
-  <p class="soft">A film is measured here on your computer and gets an effect file. If somebody sends you a finished effect file (.fx.json), add it the same way.</p>
+  <p class="soft">If somebody has already shared effects for a film, it does not have to be analysed again. Otherwise it is measured here on your computer. A finished effect file (.fx.json) that somebody sends you is added the same way.</p>
+  <div id="offer"></div>
   <ul id="jobs"></ul>
   <ul id="filmlist"></ul>
+  <section>
+    <div class="head"><h2>Shared effect files</h2><button id="browse" class="push">Look through them</button></div>
+    <p class="soft">Effect files from other people, without any film material. The whole list is downloaded and searched on this computer, so nobody sees what you look for. Yours can be added with "Share" at a film.</p>
+    <label class="check"><input id="sharedfirst" type="checkbox"> Look here first when I add a film</label>
+    <div id="shelf" hidden><label>Search<input id="sharedsearch" type="search" autocomplete="off" spellcheck="false" placeholder="Title or series"></label><ul id="sharedlist"></ul></div>
+  </section>
 </main>
 
 <main id="room" hidden>
   <div class="bar-top">
     <label>Room<select id="rooms"></select></label>
     <label>Film<select id="rfilm"></select></label>
-    <button id="undo" disabled>Undo</button><button id="newroom">New room</button><button id="delroom">Delete room</button>
+    <button data-undo disabled>Undo</button><button id="newroom">New room</button><button id="delroom">Delete room</button>
     <div class="cover push" title="Share of the effects that really arrives with these devices"><b id="pct">–</b><div><i id="pctbar"></i></div><span>of the film can be felt</span></div>
   </div>
   <div class="col">
@@ -78,10 +85,11 @@
       <div class="head">
         <h2>Timeline</h2>
         <div class="tabs" role="group" aria-label="View"><button data-view="cues" aria-pressed="true">Effects</button><button data-view="devices" aria-pressed="false">Devices</button></div>
-        <select id="span" class="push" aria-label="Time span"><option value="0">Whole film</option><option value="300">5 minutes</option><option value="60">1 minute</option><option value="15">15 seconds</option></select>
+        <div class="line push"><button data-undo disabled>Undo</button><select id="addfx" aria-label="Add an effect at the current position"></select><select id="span" aria-label="Time span"><option value="0">Whole film</option><option value="300">5 minutes</option><option value="60">1 minute</option><option value="15">15 seconds</option></select></div>
       </div>
       <div id="lanes"></div>
       <p id="why"></p>
+      <div id="fxedit" role="group" aria-label="Selected effect" hidden></div>
       <div class="legend" id="legend"></div>
     </section>
   </div>
@@ -140,6 +148,11 @@
 </main>
 
 <dialog id="dialog"><form method="dialog"><h2></h2><p></p><div class="line"><button value="yes" class="main"></button><button value="">Cancel</button></div></form></dialog>
+<dialog id="share"><h2></h2><p id="sharefacts"></p>
+  <ol id="sharesteps"></ol>
+  <details><summary>Everything that is in the file</summary><textarea id="sharetext" readonly rows="10" spellcheck="false" aria-label="Contents of the effect file"></textarea></details>
+  <p class="soft">For friends only: send them the file. They add it with "Add a film".</p>
+  <div class="line"><button id="reveal">Show the file</button><form method="dialog" class="push"><button>Close</button></form></div></dialog>
 <div id="note" role="status"></div>
 <script src="/app.js"></script>
 </body>

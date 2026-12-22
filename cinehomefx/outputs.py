@@ -300,17 +300,28 @@ def _seconds(text):
     return float(text) if text and text.strip().isdigit() else None
 
 
-def request(method, url, body=None, headers=None, insecure=False, timeout=5):
+def certificates():
+    """Python from python.org comes without the certificates of the web; the system has them."""
+    context = ssl.create_default_context()
+    if not context.cert_store_stats()["x509_ca"] and os.path.exists("/etc/ssl/cert.pem"):
+        context.load_verify_locations("/etc/ssl/cert.pem")
+    return context
+
+
+def request(method, url, body=None, headers=None, insecure=False, timeout=5, biggest=None):
     if not url.startswith(("http://", "https://")):
         raise ValueError(f"The address must start with http:// or https://: {url}")
     data = None if body is None else (body.encode() if isinstance(body, str) else json.dumps(body).encode())
     head = dict(headers or {})
     if body is not None and not isinstance(body, str):
         head.setdefault("Content-Type", "application/json")
-    context = ssl._create_unverified_context() if insecure and url.startswith("https://") else None
+    context = None if not url.startswith("https://") else ssl._create_unverified_context() if insecure else certificates()
     try:
         with urllib.request.urlopen(urllib.request.Request(url, data, head, method=method), timeout=timeout, context=context) as r:
-            return r.read()
+            answer = r.read(None if biggest is None else biggest + 1)
+            if biggest is not None and len(answer) > biggest:
+                raise ValueError("The answer is far too big")
+            return answer
     except urllib.error.HTTPError as e:
         hint = {401: "invalid credentials", 403: "access denied", 404: "wrong address or target"}.get(e.code, "")
         problem = ConnectionError(f"{urllib.parse.urlsplit(url).netloc} answers with {e.code}. {hint}".strip())

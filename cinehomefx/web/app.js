@@ -58,16 +58,23 @@ async function reload() {
   const r = await fetch("/api/state");
   state = await r.json();
 }
+/* The effect file has changed outside the timeline: read it again. */
+async function reopen() {
+  await savedCues();
+  const id = filmId; filmId = "";
+  return open(state.films.some(f => f.id === id) ? id : "");
+}
 async function open(newFilm, newRoom) {
   if (newFilm !== undefined && newFilm !== filmId) {
-    filmId = newFilm;
+    await savedCues();
+    filmId = newFilm; chosen = null; forget("cues"); showCue();
     doc = newFilm ? await fetch("/api/films/" + newFilm).then(r => r.ok ? r.json() : null) : null;
   }
   if (newRoom !== undefined && (newRoom !== roomId || !room)) {
     await saved();
     example = !state.rooms[newRoom] && !!state.examples[newRoom];
     roomId = newRoom; room = structuredClone(state.rooms[newRoom] ?? state.examples[newRoom] ?? null);
-    selected = null; puffs = []; past = []; $("undo").disabled = true;
+    selected = null; puffs = []; forget("room");
   }
   return replan();
 }
@@ -75,10 +82,21 @@ async function open(newFilm, newRoom) {
 /* ---------- rooms are saved by themselves ---------- */
 let saveTimer = null, past = [], saving = Promise.resolve(), before_ = "";
 const driverOf = via => state.drivers[state.connections[via]?.type ?? via];
-function remember() {                                          // called before a change
-  const now = JSON.stringify(room);
-  if (past.at(-1) !== now) past = [...past, now].slice(-60);
-  $("undo").disabled = false;
+const undoButtons = document.querySelectorAll("[data-undo]");
+const showUndo = () => { for (const b of undoButtons) b.disabled = !past.length; };
+function remember(what = "room") {                             // called before a change of the room or of the effects
+  if (what !== "cues") what = "room";                          // also used as an event handler
+  const now = JSON.stringify(what === "room" ? room : doc.events);
+  if (past.at(-1)?.now !== now) past = [...past, {what, now}].slice(-80);
+  showUndo();
+}
+function forget(what) { past = past.filter(p => p.what !== what); showUndo(); }
+function undo() {
+  const last = past.at(-1);
+  if (!last) return;
+  past = past.slice(0, -1); showUndo();
+  if (last.what === "cues") { doc.events = JSON.parse(last.now); if (cue()) describe(cue()); else { chosen = null; $("why").textContent = ""; } touchCues(); }
+  else { room = JSON.parse(last.now); selected = null; listDevices(); fillSetup(); touch(); }
 }
 function touch(replanning = true) {
   clearTimeout(saveTimer);
@@ -169,6 +187,7 @@ function windowAt(t) {
   return [a, a + span];
 }
 function drawLanes() {
+  if (grip) return;                                            // not under the finger that is moving a bar
   if (!doc) return $("lanes").replaceChildren();
   const [a, b] = win = windowAt(time() ?? 0), pos = t => (t - a) / (b - a) * 100, box = $("lanes"), kids = [];
   const lane = (name, items) => { const l = el("div", {className: "lane"}, ...items); l.onclick = seek; kids.push(el("div", {className: "name", textContent: name, title: name}), l); return l; };
@@ -195,7 +214,7 @@ function drawLanes() {
       const mine = doc.events.filter(e => e.effect === fx);
       if (mine.length) lane(state.effects[fx], mine.filter(e => inside(e.t, e.t + e.dur)).map(e => {
         const how = plan.cues[e.id]?.how ?? "off";
-        return bar(e.t, e.t + e.dur, COLOR[fx], e.level, how, `${clock(e.t)}  ${HOW[how]}${state.effects[fx]} ${Math.round(e.level * 100)} %. ${e.why ?? ""}`);
+        return hold(bar(e.t, e.t + e.dur, COLOR[fx], e.level, how + (e.id === chosen ? " chosen" : ""), `${clock(e.t)}  ${HOW[how]}${state.effects[fx]} ${Math.round(e.level * 100)} %. ${e.why ?? ""}`), e.id);
       }));
     }
   } else {
@@ -208,12 +227,156 @@ function drawLanes() {
   const head = el("div", {id: "head"});
   box.replaceChildren(...kids, head);
   $("legend").replaceChildren(...(view === "cues"
-    ? [["ok", "arrives"], ["stand-in", "stand-in"], ["missing", "missing, too slow or switched off"]].map(([c, t]) => el("span", {}, el("i", {}, el("div", {className: "bar " + c})), t))
+    ? [...[["ok", "arrives"], ["stand-in", "stand-in"], ["missing", "missing, too slow or switched off"]].map(([c, t]) => el("span", {}, el("i", {}, el("div", {className: "bar " + c})), t)),
+      el("span", {textContent: "Click an effect to change it, drag it to move it."})]
     : [el("span", {textContent: "Bars show when devices switch. Slow devices start before the effect."})]));
 }
 function seek(e) {
+  if (performance.now() - dropped < 80) return;                // the click that ends a drag
   const r = e.currentTarget.getBoundingClientRect();
   jump(win[0] + (e.clientX - r.left) / r.width * (win[1] - win[0]));
+}
+
+/* ---------- effects by hand ---------- */
+let chosen = null, grip = null, dropped = 0, keysFor = "room", cueTimer = null, panel = null;
+const cue = () => doc?.events.find(e => e.id === chosen);
+const cents = x => Math.round(x * 100) / 100;
+const exactClock = t => { const c = Math.round(t * 100), s = (c % 6000 / 100).toFixed(2).padStart(5, "0"), m = Math.floor(c / 6000); return m < 60 ? `${m}:${s}` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${s}`; };
+const readClock = text => { const p = text.trim().replace(",", ".").split(":").map(Number); return p.length > 3 || !text.trim() || p.some(x => !(x >= 0)) ? null : p.reduce((a, x) => a * 60 + x, 0); };
+const NEW = {wind: [3, .5], hit: [.4, .7], rumble: [3, .5], flash: [.2, .7, "#ffffff"], glow: [8, .5, "#e9ae42"], dark: [5, .8], mist: [10, .5], spray: [.5, .6], warmth: [8, .6], cool: [8, .5], scent: [10, .5], tilt: [2, .5]};
+const WAYS = {"": "everywhere", front: "the front", left: "the left", right: "the right", back: "behind", above: "above"};
+
+function choose(id, jumping = true) {
+  chosen = id; keysFor = "cues";
+  const e = cue();
+  if (e && jumping) { jump(e.t - 1); describe(e); }
+  drawLanes(); showCue();
+}
+const describe = e => $("why").textContent = `${exactClock(e.t)}  ${state.effects[e.effect]} ${Math.round(e.level * 100)} % for ${cents(e.dur)} s. ${e.why ?? ""}`;
+const degrees = d => d === 0 ? "the front" : `${Math.abs(d)}° to the ${d < 0 ? "left" : "right"}`;
+/* Every change by hand goes through here, so all of them can be undone. */
+function change(work, again = false) {
+  const e = cue();
+  if (!e) return;
+  if (!again) remember("cues");
+  work(e);
+  e.level = cents(Math.max(.05, Math.min(1, e.level)));
+  e.t = cents(Math.max(0, Math.min(doc.duration - .1, e.t)));
+  e.dur = cents(Math.max(.05, Math.min(doc.duration - e.t, e.dur)));
+  e.src = "hand"; e.conf = 1;
+  describe(e); touchCues();
+}
+function touchCues() {
+  doc.events.sort((a, b) => a.t - b.t);
+  drawLanes(); showCue();
+  clearTimeout(cueTimer); cueTimer = setTimeout(savedCues, 250);
+}
+function savedCues() {
+  if (cueTimer === null) return saving;
+  clearTimeout(cueTimer); cueTimer = null;
+  const mine = doc, events = structuredClone(doc.events);
+  return saving = saving.then(async () => {
+    const r = await call("save-effects", {film: filmId, events});
+    if (r.copy) {                                              // examples stay as they are; the first change makes a copy
+      await reload();
+      filmId = r.film; shown = filmId + !!state.films.find(f => f.id === filmId)?.there;
+      if (screen === "room") filmChoices();
+      note("Your own copy was made from the example");
+    } else Object.assign(state.films.find(f => f.id === filmId) ?? {}, {effects: events.length, edited: true});
+    if (now.running && now.film === filmId) note("Saved. The effects that are running now keep the version they started with");
+    replan();
+  }).catch(async e => {
+    note("Not saved: " + e.message, true);
+    const there = await fetch("/api/films/" + filmId).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (there && doc === mine) { doc = there; forget("cues"); drawLanes(); showCue(); }
+  });
+}
+function removeCue() { remember("cues"); const i = doc.events.findIndex(e => e.id === chosen); doc.events.splice(i, 1); chosen = null; $("why").textContent = "Deleted. Undo brings it back."; touchCues(); }
+function addCue(e) {
+  let n = 1;
+  while (doc.events.some(x => x.id === "h" + n)) n++;
+  remember("cues");
+  doc.events.push({...e, id: "h" + n, src: "hand", conf: 1});
+  chosen = "h" + n; keysFor = "cues"; touchCues();
+}
+function step(by) {
+  const i = doc.events.findIndex(e => e.id === chosen) + by;
+  if (doc.events[i]) choose(doc.events[i].id);
+}
+
+/* A bar in the timeline: press to choose, drag to move, drag an end to make it longer or shorter. */
+function hold(bar, id) {
+  const part = x => { const r = bar.getBoundingClientRect(); return r.width < 16 ? "move" : x - r.left < 6 ? "start" : r.right - x < 6 ? "end" : "move"; };
+  bar.onclick = e => e.stopPropagation();
+  bar.onpointerdown = p => {
+    if (p.button) return;
+    document.activeElement?.blur?.();
+    const e = doc.events.find(e => e.id === id);
+    grip = {e, how: part(p.clientX), x: p.clientX, t: e.t, dur: e.dur, scale: (win[1] - win[0]) / bar.parentNode.clientWidth, moved: false};
+    bar.setPointerCapture(p.pointerId);
+  };
+  bar.onpointermove = p => {
+    if (!grip) { bar.style.cursor = part(p.clientX) === "move" ? "grab" : "ew-resize"; return; }
+    if (!grip.moved) {
+      if (Math.abs(p.clientX - grip.x) < 4) return;
+      grip.moved = true; remember("cues"); chosen = id; keysFor = "cues"; bar.classList.add("chosen");
+    }
+    const {e, how, t, dur} = grip, by = (p.clientX - grip.x) * grip.scale, end = t + dur;
+    if (how === "move") e.t = Math.max(0, Math.min(doc.duration - dur, t + by));
+    else if (how === "start") { e.t = Math.max(0, Math.min(end - .05, t + by)); e.dur = end - e.t; }
+    else e.dur = Math.max(.05, Math.min(doc.duration - t, dur + by));
+    bar.style.left = (e.t - win[0]) / (win[1] - win[0]) * 100 + "%"; bar.style.width = e.dur / (win[1] - win[0]) * 100 + "%";
+    $("why").textContent = `${state.effects[e.effect]} from ${exactClock(e.t)} for ${cents(e.dur)} s`;
+  };
+  bar.onpointerup = bar.onpointercancel = () => {
+    if (!grip) return;
+    const moved = grip.moved;
+    grip = null; dropped = performance.now();
+    moved ? change(() => {}, true) : choose(id);
+  };
+  return bar;
+}
+
+/* The fields under the timeline for the chosen effect. Built once per effect, so typing is not interrupted. */
+function showCue() {
+  const e = screen === "room" && view === "cues" ? cue() : null, box = $("fxedit");
+  box.hidden = !e;
+  if (!e) { panel = null; return; }
+  if (panel?.is !== e.id + e.effect) {
+    const bound = (input, read, more) => { input.onchange = () => { const v = read(input); if (v === null) return fill_(); change(c => more(c, v)); }; return input; };
+    const kind = bound(el("select", {}, ...Object.entries(state.effects).filter(([fx]) => fx !== "clear" || e.effect === "clear").map(([fx, label]) => option(fx, label))), i => i.value,
+      (c, v) => { c.effect = v; const color = NEW[v]?.[2]; if (!color) delete c.color; else c.color ??= color; if (["hit", "flash"].includes(v) && c.dur > 2) c.dur = NEW[v][0]; });
+    const start = bound(el("input", {autocomplete: "off", spellcheck: false}), i => readClock(i.value), (c, v) => c.t = v);
+    const length = bound(el("input", {type: "number", min: .05, step: .1}), i => +i.value > 0 ? +i.value : null, (c, v) => c.dur = v);
+    const level = bound(el("input", {type: "range", min: 5, max: 100, step: 5}), i => +i.value, (c, v) => c.level = v / 100), out = el("output");
+    level.oninput = () => out.textContent = level.value + " %";
+    const way = (key, none) => {
+      const s = el("select", {}, ...Object.entries(WAYS).map(([v, label]) => option(v, v ? label : none)));
+      return bound(s, i => i.value, (c, v) => { if (!v) delete c[key]; else c[key] = isNaN(v) ? v : +v; if (!c.from) delete c.to; });
+    };
+    const from = way("from", "everywhere"), to = way("to", "stays there");
+    const color = bound(el("input", {type: "color"}), i => i.value, (c, v) => c.color = v);
+    const why = bound(el("input", {maxLength: 300, autocomplete: "off"}), i => i.value, (c, v) => { c.why = v.trim(); if (!c.why) delete c.why; });
+    panel = {is: e.id + e.effect, kind, start, length, level, out, from, to, color, why};
+    panel.near = button("Zoom in", () => { $("span").value = 60; span = 60; jump(cue().t - 1); drawLanes(); showCue(); });
+    panel.prev = button("‹", () => step(-1), {title: "Effect before this one", ariaLabel: "Effect before this one"}); panel.next = button("›", () => step(1), {title: "Next effect", ariaLabel: "Next effect"});
+    box.replaceChildren(
+      el("div", {className: "fields"}, el("label", {}, "Effect", kind), el("label", {}, "Start", start), el("label", {}, "Length in s", length),
+        el("label", {className: "wide"}, el("span", {}, "Strength ", out), level), el("label", {}, "Comes from", from), el("label", {}, "Moves to", to), ...(NEW[e.effect]?.[2] ? [el("label", {}, "Colour", color)] : []), el("label", {className: "wide"}, "Note", why)),
+      el("div", {className: "line"}, panel.prev, panel.next, button("Start here", () => change(c => c.t = time()), {title: "Move the effect to the current position of the film"}), panel.near,
+        button("Duplicate", () => { const c = structuredClone(cue()); addCue({...c, t: cents(Math.min(doc.duration - c.dur, c.t + c.dur + .5))}); }), button("Delete", removeCue, {className: "push"})),
+      el("p", {className: "soft", textContent: "Keys: ← → moves by 0.1 s, with Shift by 1 s. + and − change the strength. Delete removes the effect."}));
+  }
+  fill_();
+}
+function fill_() {
+  const e = cue(), set = (input, value) => { if (input !== document.activeElement || input.type === "range" || input.tagName === "SELECT") input.value = value; };
+  if (!e || !panel) return;
+  for (const key of ["from", "to"]) if (e[key] !== undefined && ![...panel[key].options].some(o => o.value === String(e[key]))) panel[key].append(option(String(e[key]), degrees(e[key])));
+  panel.kind.value = e.effect; panel.start.value = exactClock(e.t); set(panel.length, cents(e.dur)); set(panel.level, Math.round(e.level * 100)); panel.out.textContent = Math.round(e.level * 100) + " %";
+  panel.from.value = String(e.from ?? ""); panel.to.value = String(e.to ?? ""); panel.to.disabled = !e.from; panel.color.value = e.color ?? NEW[e.effect]?.[2] ?? "#ffffff"; set(panel.why, e.why ?? "");
+  panel.near.hidden = span && span <= 60 || doc.duration <= 60;
+  const i = doc.events.indexOf(e); panel.prev.disabled = i <= 0; panel.next.disabled = i >= doc.events.length - 1;
 }
 
 /* ---------- devices ---------- */
@@ -224,7 +387,7 @@ function listDevices() {
     on.onchange = () => { remember(); d.enabled = on.checked; touch(); };
     const pick = el("button", {className: "plain"}, el("strong", {textContent: d.name}), el("small", {id: "s-" + d.id, textContent: info(d).label}));
     pick.setAttribute("aria-expanded", selected === d.id);
-    pick.onclick = () => { selected = selected === d.id ? null : d.id; listDevices(); };
+    pick.onclick = () => { selected = selected === d.id ? null : d.id; keysFor = "room"; listDevices(); };
     const meter = el("div", {className: "meter"}, el("i", {id: "m-" + d.id}));
     const li = el("li", {className: selected === d.id ? "sel" : ""}, el("div", {className: "row"}, on, pick, meter));
     if (selected === d.id) {
@@ -413,6 +576,7 @@ const spot = e => { const r = canvas.getBoundingClientRect(); return {x: (e.clie
 const place = (d, x, y) => { d.x = Math.round(Math.max(0, Math.min(room.size.w, x)) * 100) / 100; d.y = Math.round(Math.max(0, Math.min(room.size.d, y)) * 100) / 100; touch(); };
 canvas.onpointerdown = e => {
   if (screen !== "room" || !room) return;
+  keysFor = "room";
   const p = spot(e), near = room.devices.map(d => ({d, q: Math.hypot(d.x - p.x, d.y - p.y) * S})).sort((a, b) => a.q - b.q)[0];
   const seat = room.seats.findIndex(s => Math.abs(p.x - s.x) < .32 && p.y - s.y > -.45 && p.y - s.y < .56);
   if (near && near.q <= 20) { drag = near.d; selected = drag.id; }          // devices lie on top of seats
@@ -423,9 +587,19 @@ canvas.onpointerdown = e => {
 canvas.onpointermove = e => { if (drag) { const p = spot(e); place(drag, p.x, p.y); } };
 canvas.onpointerup = canvas.onpointercancel = () => { drag = null; canvas.classList.remove("drag"); };
 addEventListener("keydown", e => {
-  if (screen !== "room") return;
+  if (screen !== "room" || document.querySelector("dialog[open]") || e.target.closest?.("input, select, textarea, video")) return;
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); return undo(); }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (keysFor === "cues" && view === "cues" && cue()) {
+    const by = {ArrowLeft: -.1, ArrowRight: .1}[e.key], louder = {"+": .05, "=": .05, "-": -.05, "−": -.05}[e.key];
+    if (by) change(c => c.t += e.shiftKey ? by * 10 : by, e.repeat);
+    else if (louder) change(c => c.level += louder, e.repeat);
+    else if (e.key === "Delete" || e.key === "Backspace") removeCue();
+    else return;
+    return e.preventDefault();
+  }
   const step = {ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1]}[e.key], d = room && picked();
-  if (!step || !d || e.target.closest?.("input, select, video")) return;
+  if (!step || !d) return;
   e.preventDefault(); if (!e.repeat) remember(); place(d, d.x + step[0], d.y + step[1]);
 });
 
@@ -445,11 +619,12 @@ function roomChoices() {
   fill($("rooms"), roomId, ...own, examples);
   $("delroom").disabled = !state.rooms[roomId];
 }
+const filmChoices = () => fill($("rfilm"), filmId, ...state.films.map(f => option(f.id, f.title + (f.example ? " (example)" : ""))));
 async function showRoom() {
   if (!room) await open(undefined, state.rooms[state.last_room] ? state.last_room : Object.keys(state.rooms)[0] ?? Object.keys(state.examples)[0]);
   if (!doc) await open((state.films.find(f => f.id === state.opened) ?? state.films.find(f => f.there && !f.example) ?? state.films.find(f => f.there) ?? state.films[0])?.id ?? "");
   roomChoices();
-  fill($("rfilm"), filmId, ...state.films.map(f => option(f.id, f.title + (f.example ? " (example)" : ""))));
+  filmChoices(); $("addfx").disabled = !doc;
   listDevices(); fillSetup(); await screenFor(filmId); replan();
 }
 let shown = null;
@@ -545,7 +720,7 @@ $("start").onclick = attempt(async () => {
         const mine = room.devices.filter(d => d.enabled !== false), ready = mine.filter(d => d.via), rest = mine.filter(d => !d.via);
         if (!await sure("Switch devices for real?", `${ready.length ? "These devices will be switched:\n" + ready.map(d => "• " + d.name).join("\n") : "No device in this room is connected yet."}${rest.length ? "\n\nNot connected, so they stay off:\n" + rest.map(d => "• " + d.name).join("\n") : ""}`, "Start live")) return;
       }
-      await saved();
+      await saved(); await savedCues();
       lastLog = 0;
       await call("start", {room: roomId, film: chosenFilm, live: real});
       state.last_room = roomId;
@@ -564,14 +739,14 @@ const waiting = new Map();                                     // job number -> 
 async function watchJobs() {
   clearTimeout(jobTimer);
   try { jobs = await call("jobs"); } catch { return; }
-  let news = false;
-  for (const j of jobs) if (!["waiting", "running"].includes(j.state) && !j.told && !told.has(j.id)) {
-    told.add(j.id); news = true;
+  let news = false, rewritten = false;
+  for (const j of jobs) if (!["waiting", "running"].includes(j.state) && !told.has(j.id)) {
+    told.add(j.id); news = true; rewritten ||= j.writes && j.film === filmId;
     note(j.state === "done" ? `${j.label}: done` : j.state === "failed" ? `${j.label}: ${j.notes.at(-1)}` : `${j.label}: stopped`, j.state === "failed");
     if (j.state === "done") waiting.get(j.id)?.();
     waiting.delete(j.id);
   }
-  if (news) { await reload(); if (doc && filmId) { const id = filmId; filmId = ""; await open(state.films.some(f => f.id === id) ? id : ""); } if (screen === "films") listFilms(); if (screen === "setup") showSetup(); if (screen === "watch") showWatch(); }
+  if (news) { await reload(); if (rewritten) await reopen(); if (screen === "films") listFilms(); if (screen === "setup") showSetup(); if (screen === "watch") showWatch(); }
   if (screen === "films") listJobs();
   showSide();
   if (jobs.some(j => ["waiting", "running"].includes(j.state))) jobTimer = setTimeout(watchJobs, 1000);
@@ -597,7 +772,7 @@ function showSide() {
 
 /* ---------- films area ---------- */
 let openFilm = null;
-function showFilms() { listFilms(); watchJobs(); }
+function showFilms() { $("sharedfirst").checked = state.shared_first; closeOffer(); listFilms(); listShelf(); watchJobs(); }
 const service = () => state.services[state.ai.use];
 function listFilms() {
   listJobs();
@@ -606,18 +781,21 @@ function listFilms() {
 }
 function filmRow(f) {
   const look = button("Look at the effects", attempt(async () => { await open(f.id); go("room"); }));
-  const facts = [clock(f.duration), `${f.effects} effects`, f.example ? "example" : f.directed ? "with AI direction" : "measured only", ...(f.there ? [] : ["no film file"])];
+  const facts = [clock(f.duration), `${f.effects} effects`, f.example ? "example" : f.directed ? "with AI direction" : "measured only", ...(f.edited ? ["changed by hand"] : []), ...(f.there ? [] : ["no film file"])];
   const li = el("li", {}, el("div", {className: "top"}, el("div", {}, el("strong", {textContent: (f.series ? f.series + ": " : "") + f.title}), el("small", {textContent: facts.join(" · ")})),
     ...(!f.example && f.there ? [button(f.directed ? "Ask the AI again" : f.stopped ? "Go on with the AI" : "Add AI direction", attempt(() => direct(f)))] : []), look,
+    ...(f.example ? [] : [busyButton("Share", () => share(f))]),
     ...(f.example ? [] : [button(openFilm === f.id ? "Close" : "More", () => { openFilm = openFilm === f.id ? null : f.id; listFilms(); })])));
   if (openFilm === f.id) {
     const title = el("input", {value: f.title}), aka = el("input", {value: f.aka.join("; "), placeholder: "separated by semicolons"}), series = el("input", {value: f.series, placeholder: "only for episodes"});
     const form = el("form", {}, el("div", {className: "fields"}, el("label", {}, "Title", title), el("label", {}, "Other titles, as players report them", aka), el("label", {}, "Series", series)),
       el("div", {className: "line"}, el("button", {textContent: "Save"}),
-        ...(f.there ? [button("Measure again without AI", attempt(async () => { if (!f.directed || await sure("Measure again?", "The effects from the AI are replaced by measured ones only.", "Measure again")) { await call("direct", {film: f.id, how: "measure"}); watchJobs(); } })),
+        ...(f.there ? [button("Measure again without AI", attempt(async () => { if (!f.directed && !f.edited || await sure("Measure again?", `The effects ${f.directed ? "from the AI " : ""}are replaced by measured ones only.${byHand(f)}`, "Measure again")) { await call("direct", {film: f.id, how: "measure"}); watchJobs(); } })),
           button("Pictures for another AI", attempt(async () => { await call("direct", {film: f.id, how: "stills"}).then(r => waiting.set(r.job, () => call("show", {film: f.id}))); watchJobs(); }), {title: "Writes a picture per scene and the questions, so that any AI or a person can answer them by hand"}),
-          ...(f.answer ? [button("Use answer.json", attempt(async () => { await call("direct", {film: f.id, how: "answer"}); watchJobs(); }))] : [])]
+          ...(f.answer ? [button("Use answer.json", attempt(async () => { if (!f.edited || await sure("Use answer.json?", "The effects are made anew from the answer." + byHand(f), "Use it")) { await call("direct", {film: f.id, how: "answer"}); watchJobs(); } }))] : [])]
           : [button("Choose the film file", attempt(() => link(f)))]),
+        busyButton("Look for shared effects", () => sharedFor(f)),
+        ...(f.before ? [button("Go back to the version before", attempt(async () => { await savedCues(); await call("swap-version", {film: f.id}); await reload(); if (filmId === f.id) await reopen(); listFilms(); note("The version before is back. The same button returns to the newer one."); }), {title: "The effects before the last analysis or the last shared file"})] : []),
         button("Remove from the library", attempt(async () => { if (await sure(`Remove "${f.title}"?`, "The effect file is deleted. The film itself stays where it is.", "Remove")) { await call("forget-film", {film: f.id}); if (filmId === f.id) await open(""); openFilm = null; await reload(); listFilms(); } }), {className: "push"})));
     form.onsubmit = attempt(async e => { e.preventDefault(); await call("edit-film", {film: f.id, title: title.value, aka: aka.value.split(";"), series: series.value}); await reload(); openFilm = null; listFilms(); note("Saved"); });
     li.append(form);
@@ -630,18 +808,93 @@ async function direct(f) {
   const mine = state.ai.services[state.ai.use] ?? {}, model = mine.model || s.model, asks = Math.ceil((f.scenes || 1) / s.per_request);
   if (!model) { go("setup"); throw new Error("Choose a model first"); }
   const size = f.scenes ? `${f.scenes} scenes in ${asks} questions, answered by ${model}.` : `Answered by ${model}.`;
+  await savedCues();
   const local = s.local || state.ai.use === "custom" && /localhost|127\.0\.0\.1|\.local|\/\/(10|192\.168)\./.test(mine.url || s.url);
-  const text = local ? `${size}\n\nThe model runs on your own equipment; no picture leaves it. This can take hours for a whole film. It can be stopped and continued later.`
-    : `${size}\n\nOne picture per scene (six small stills) is sent to ${s.label}. The service bills this to your account there.`;
+  const text = (local ? `${size}\n\nThe model runs on your own equipment; no picture leaves it. This can take hours for a whole film. It can be stopped and continued later.`
+    : `${size}\n\nOne picture per scene (six small stills) is sent to ${s.label}. The service bills this to your account there.`) + byHand(f);
   if (await sure(`AI direction for "${f.title}"`, text, "Start")) { await call("direct", {film: f.id, how: "ai"}); watchJobs(); }
 }
 const link = async f => { const path = await pick(); if (path) { const r = await call("link-film", {film: f.id, path}); await reload(); if (r.note) note(r.note, true); shown = null; screen === "films" ? listFilms() : showRoom(); } };
+const byHand = f => state.films.find(x => x.id === f.id)?.edited ? "\n\nYou have changed effects of this film by hand. They are not part of the new version, but the present one is kept: \"More\", then \"Go back to the version before\"." : "";
 $("addfilm").onclick = attempt(async () => {
   const path = await pick();
   if (!path) return;
+  $("addfilm").disabled = true;
+  try {
+    const r = await call("shared-for", {path});
+    if (!r.matches.length) return await add(path);
+    offer(`Somebody has already shared effects for "${r.title}"`, r.matches, {path}, [button("Analyse the film myself", attempt(async () => { closeOffer(); await add(path); }))]);
+  } finally { $("addfilm").disabled = false; }
+});
+async function add(path) {
   const r = await call("add-film", {path});
   if (r.film) { await reload(); note("Added to the library"); listFilms(); } else watchJobs();
-});
+}
+
+/* ---------- shared effect files ---------- */
+const about = m => [clock(m.duration), `${m.effects} effects`, m.directed ? "with AI direction" : "measured only", ...(m.edited ? ["refined by hand"] : [])].join(" · ");
+const fullTitle = m => (m.series ? m.series + ": " : "") + m.title;
+const closeOffer = () => $("offer").replaceChildren();
+function offer(title, matches, target, more = []) {
+  $("offer").replaceChildren(el("section", {}, el("h2", {textContent: title}), el("ul", {}, ...matches.map(m => el("li", {}, el("div", {}, el("strong", {textContent: fullTitle(m)}),
+    el("small", {textContent: about(m)}), Math.abs(m.differs) > 5 ? el("small", {className: "bad", textContent: `Your film is ${span_(Math.abs(m.differs))} ${m.differs > 0 ? "longer" : "shorter"}. It is probably another cut, so the effects may come at the wrong time.`}) : ""),
+    busyButton("Use these effects", () => take(m, target))))), el("div", {className: "line"}, ...more, button("Cancel", closeOffer))));
+  scrollTo(0, 0);
+}
+async function take(m, target) {
+  await savedCues();
+  const r = await call("take-shared", {file: m.file, ...target});
+  closeOffer(); await reload();
+  if (r.film === filmId) await reopen();
+  if (shelf) shelf = await call("shared").catch(() => shelf);
+  listFilms(); listShelf();
+  note(r.note || `"${fullTitle(m)}" is ready. Nothing had to be analysed.`, !!r.note);
+}
+async function sharedFor(f) {
+  const r = await call("shared-for", {film: f.id});
+  if (!r.matches.length) return note(`Nobody has shared effects for "${f.title}" yet`);
+  offer(`Shared effects for "${f.title}"`, r.matches, {film: f.id});
+  $("offer").querySelector("h2").after(el("p", {className: "soft", textContent: "They replace the present effects of this film. The present version is kept and can be brought back."}));
+}
+let shelf = null;
+async function browse() {
+  shelf = await call("shared");
+  $("shelf").hidden = false; $("browse").hidden = true;
+  listShelf();
+}
+function listShelf() {
+  if (!shelf) return;
+  const asked = $("sharedsearch").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = shelf.filter(m => asked.every(w => [m.title, m.series, ...m.aka].join(" ").toLowerCase().includes(w)));
+  $("sharedlist").replaceChildren(...hits.slice(0, 100).map(m => el("li", {}, el("div", {}, el("strong", {textContent: fullTitle(m)}), el("small", {textContent: about(m)})),
+    m.mine ? el("small", {textContent: "in your library"}) : busyButton("Add", () => take(m, {})))),
+    ...(hits.length > 100 ? [el("li", {className: "soft", textContent: `${hits.length - 100} more. Type a title to narrow the list.`})] : hits.length ? [] : [el("li", {className: "soft", textContent: shelf.length ? "Nothing with this title yet." : "The collection is still empty."})]));
+}
+$("browse").onclick = attempt(async () => { $("browse").disabled = true; try { await browse(); } finally { $("browse").disabled = false; } });
+$("sharedsearch").oninput = listShelf;
+$("sharedfirst").onchange = attempt(() => call("shared-first", {on: $("sharedfirst").checked}));
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch { $("share").querySelector("details").open = true; $("sharetext").select(); return document.execCommand("copy"); }
+}
+async function share(f) {
+  await savedCues();
+  const r = await call("share", {film: f.id}), d = $("share");
+  d.querySelector("h2").textContent = `Share the effects for "${f.title}"`;
+  $("sharefacts").textContent = r.same ? "Exactly this version is already in the shared collection. There is nothing left to do."
+    : `${r.there ? "The collection already has effects for this film. Yours would be proposed as an improvement." : "Everybody who has this film can then use your effects without analysing it."}\n\nThe titles, the names of the scenes, the ${r.effects} effects and their notes${r.timing ? ", as well as the time shift for the apps you watch it in," : ""} become public, together with your GitHub name. The film, pictures from it, your devices and your room are not in the file.${r.trouble ? "\n\n" + r.trouble + ". So it is not known whether somebody has shared this film already." : ""}`;
+  $("sharetext").value = r.text;
+  const copied = el("small", {className: "good"});
+  $("sharesteps").hidden = r.same;
+  $("sharesteps").replaceChildren(
+    el("li", {}, button("Copy the file", async () => copied.textContent = await copy(r.text) ? "Copied" : "Select the text below and copy it"), " ", copied),
+    el("li", {}, el("a", {href: r.address, target: "_blank", rel: "noreferrer", textContent: "Open the page on GitHub"}), " and sign in. An account there is free."),
+    el("li", {}, r.there ? "Replace the text in the large field with the copied one." : "Paste into the large field. The name of the file above it is ", ...(r.there ? [] : [el("code", {textContent: r.file}), "."])),
+    el("li", {textContent: "Confirm with the green button and propose the change. As soon as it is accepted, everybody finds it here."}));
+  $("reveal").onclick = attempt(() => call("reveal", {film: f.id}));
+  d.showModal();
+}
 
 /* ---------- setup area ---------- */
 let draftPlayer = null, draftHub = null, draftAi = null;
@@ -753,7 +1006,7 @@ function listTools() {
   $("quit").hidden = !!host;
 }
 $("showhome").onclick = attempt(() => call("show"));
-$("quit").onclick = attempt(async () => { await saved(); await call("quit"); document.body.replaceChildren(el("p", {style: "padding:40px", textContent: "CineHomeFX has ended. You can close this window."})); });
+$("quit").onclick = attempt(async () => { await saved(); await savedCues(); await call("quit"); document.body.replaceChildren(el("p", {style: "padding:40px", textContent: "CineHomeFX has ended. You can close this window."})); });
 
 /* ---------- loop ---------- */
 let before = performance.now();
@@ -779,7 +1032,7 @@ function tick(ts) {
   }
   if (!doc) return;
   const w = windowAt(t);
-  if (w[0] !== win[0] || w[1] !== win[1]) drawLanes();
+  if (!grip && (w[0] !== win[0] || w[1] !== win[1])) drawLanes();
   if (film.hidden) { if (document.activeElement !== $("scrub")) $("scrub").value = t; $("play").textContent = fake.playing ? "Pause" : `Play without a picture (${clock(t)})`; }
   const lane = document.querySelector(".lane"), head = $("head");
   if (lane && head) head.style.left = lane.offsetLeft + (t - win[0]) / (win[1] - win[0]) * lane.clientWidth + "px";
@@ -798,9 +1051,15 @@ for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => go(b.d
 $("rooms").onchange = attempt(async e => { await open(undefined, e.target.value); showRoom(); });
 $("rfilm").onchange = attempt(async e => { await open(e.target.value); showRoom(); });
 $("add").onchange = e => { if (e.target.value) addDevice(e.target.value); e.target.value = ""; };
-$("span").onchange = e => { span = +e.target.value; drawLanes(); };
-for (const b of document.querySelectorAll("[data-view]")) b.onclick = () => { view = b.dataset.view; document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawLanes(); };
-$("undo").onclick = () => { if (!past.length) return; room = JSON.parse(past.at(-1)); past = past.slice(0, -1); $("undo").disabled = !past.length; selected = null; listDevices(); fillSetup(); touch(); };
+$("span").onchange = e => { span = +e.target.value; drawLanes(); showCue(); };
+$("addfx").onchange = e => {
+  const fx = e.target.value, [dur, level, color] = NEW[fx] ?? []; e.target.value = "";
+  if (!doc || !dur) return;
+  if (view !== "cues") document.querySelector("[data-view=cues]").click();
+  addCue({t: cents(Math.max(0, Math.min(doc.duration - dur, time()))), dur, effect: fx, level, ...(color ? {color} : {})});
+};
+for (const b of document.querySelectorAll("[data-view]")) b.onclick = () => { view = b.dataset.view; document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawLanes(); showCue(); };
+for (const b of undoButtons) b.onclick = undo;
 $("newroom").onclick = attempt(async () => { const r = await call("new-room", {name: "New room"}); await reload(); await open(undefined, r.room); showRoom(); $("rname").select(); });
 $("delroom").onclick = attempt(async () => {
   if (!await sure(`Delete "${room.name}"?`, "The room and the position of its devices are deleted. This cannot be undone.", "Delete")) return;
@@ -825,11 +1084,12 @@ $("seatless").onclick = () => {
 $("play").onclick = () => { if (fake.t >= doc.duration) fake.t = 0; fake.playing = !fake.playing; };
 $("scrub").oninput = () => fake.t = +$("scrub").value;
 $("linkfilm").onclick = attempt(() => link(state.films.find(f => f.id === filmId)));
-addEventListener("beforeunload", saved);
+addEventListener("beforeunload", () => { saved(); savedCues(); });
 
 (async () => {
   await reload();
   fill($("add"), "", option("", "Add a device"), ...Object.entries(state.catalog).map(([id, c]) => option(id, c.label)));
+  fill($("addfx"), "", option("", "Add an effect"), ...Object.entries(state.effects).filter(([fx]) => fx !== "clear").map(([fx, label]) => option(fx, label)));
   go(state.opened ? "room" : "watch");
   requestAnimationFrame(tick);
   watchJobs();

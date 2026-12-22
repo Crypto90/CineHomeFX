@@ -14,7 +14,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(HERE)
 VERSION = "0.5"
-EXAMPLES = ["rooms/starter.json", "rooms/full-setup.json", "library/sintel.fx.json", "demo/demo.mp4", "demo/demo.fx.json",
+EXAMPLES = ["rooms/starter.json", "rooms/full-setup.json", "demo/demo.mp4", "demo/demo.fx.json",
             "demo/demo.scenes/request.json", "demo/demo.scenes/scene-0004.jpg", "setup.example.json"]
 
 
