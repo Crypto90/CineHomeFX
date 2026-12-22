@@ -209,13 +209,21 @@ class Mpv:
         return Report("mpv", "mpv", os.path.splitext(got.get("media-title") or "")[0], "", playing, float(got["time-pos"]), at, 0.05)
 
 
+URL = {"key": "url", "label": "Address"}
 PLAYERS = {
-    "android": "Android TV and Fire TV: Netflix, YouTube, Disney+ ... (host, or via + device through Home Assistant)",
-    "kodi": "Kodi (url, optionally user and secret_env)",
-    "jellyfin": "Jellyfin (url, secret_env with the API key, optionally device). Coarse position",
-    "plex": "Plex (url, secret_env with the token, optionally device). Coarse position",
-    "vlc": "VLC with its web interface (url, secret_env with the password)",
-    "mpv": "mpv with --input-ipc-server (socket)",
+    "android": {"label": "Android TV, Google TV, Fire TV, Nvidia Shield", "fields": [
+        {"key": "host", "label": "IP address of the device", "example": "192.168.1.50"}],
+        "note": "Works with Netflix, YouTube, Disney+, Plex and most other apps. On the device: open the developer options and switch on network debugging. "
+                "On the first try the television asks once for permission"},
+    "kodi": {"label": "Kodi", "fields": [{**URL, "example": "http://192.168.1.51:8080"}, {"key": "user", "label": "User name", "optional": True},
+        {"key": "secret", "label": "Password", "optional": True}], "note": "In Kodi: Settings, Services, Control, allow remote control via HTTP"},
+    "plex": {"label": "Plex server", "fields": [{**URL, "example": "http://192.168.1.10:32400"}, {"key": "secret", "label": "Plex token"},
+        {"key": "device", "label": "Name of the player, if there are several", "optional": True}], "note": "Coarse position: flashes and impacts stay off"},
+    "jellyfin": {"label": "Jellyfin server", "fields": [{**URL, "example": "http://192.168.1.10:8096"}, {"key": "secret", "label": "API key"},
+        {"key": "device", "label": "Name of the player, if there are several", "optional": True}], "note": "Coarse position: flashes and impacts stay off"},
+    "vlc": {"label": "VLC", "fields": [{**URL, "example": "http://localhost:8080"}, {"key": "secret", "label": "Password of the web interface"}],
+        "note": "In VLC: Settings, Interface, switch on the HTTP web interface and set a password"},
+    "mpv": {"label": "mpv", "fields": [{"key": "socket", "label": "Path of the socket", "example": "/tmp/mpv"}], "note": "Start mpv with --input-ipc-server=/tmp/mpv"},
 }
 
 

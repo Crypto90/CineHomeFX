@@ -3,109 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CineHomeFX preview</title>
-<style>
-:root {
-  color-scheme: dark;
-  --wall: #1a1613; --panel: #231d19; --raise: #2e2721; --line: #43392f;
-  --text: #f2e9dd; --soft: #b7a897; --velvet: #d5503f; --good: #93c48b;
-  --gap: 16px; --r: 8px;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--wall); color: var(--text); font: 14px/1.45 "Avenir Next", system-ui, sans-serif; }
-button, select, input { font: inherit; color: inherit; }
-button, select { background: var(--raise); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
-button:hover, select:hover { border-color: var(--soft); }
-:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px var(--gap); padding: 12px var(--gap); border-bottom: 1px solid var(--line); }
-h1 { font-size: 16px; font-weight: 600; margin: 0; }
-h1 span { color: var(--soft); font-weight: 400; margin-left: 8px; }
-h2 { font-size: 14px; font-weight: 600; margin: 0; }
-.push { margin-left: auto; }
-.cover { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.cover b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.cover div { width: 110px; height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; }
-.cover i { display: block; height: 100%; background: var(--good); transition: width .25s; }
-main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(330px, 1fr); gap: var(--gap); padding: var(--gap); align-items: start; }
-.col { display: grid; gap: var(--gap); min-width: 0; }
-video { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: var(--r); display: block; }
-section { background: var(--panel); border-radius: var(--r); padding: 14px; min-width: 0; }
-.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
-.tabs { display: flex; }
-.tabs button { border-radius: 0; margin-left: -1px; }
-.tabs button:first-child { border-radius: 6px 0 0 6px; margin: 0; }
-.tabs button:last-child { border-radius: 0 6px 6px 0; }
-.tabs [aria-pressed=true] { background: var(--text); color: var(--wall); border-color: var(--text); }
-#lanes { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 10px; row-gap: 3px; position: relative; }
-#lanes .name { color: var(--soft); font-size: 12px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
-.lane { position: relative; height: 20px; background: var(--wall); border-radius: 3px; overflow: hidden; cursor: pointer; }
-.lane.scenes { height: 22px; background: none; }
-.lane.scenes div { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); padding: 0 5px; font-size: 11px; line-height: 22px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bar { position: absolute; top: 3px; bottom: 3px; min-width: 3px; padding: 0; border: 0; border-radius: 2px; background: var(--c); }
-.bar.stand-in { background: repeating-linear-gradient(120deg, var(--c) 0 3px, transparent 3px 7px); }
-.bar.missing, .bar.slow, .bar.off { min-width: 6px; background: none; box-shadow: inset 0 0 0 1px var(--c); opacity: .75 !important; }
-#head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--velvet); pointer-events: none; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; color: var(--soft); font-size: 12px; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend i { position: relative; width: 18px; height: 10px; --c: var(--soft); }
-.legend .bar { inset: 0; }
-#why { min-height: 20px; margin: 8px 0 0; color: var(--text); }
-#room { width: 100%; max-width: 480px; margin: 0 auto; display: block; border-radius: 6px; touch-action: none; cursor: grab; }
-#room.drag { cursor: grabbing; }
-#now { min-height: 21px; color: var(--soft); }
-#now b { color: var(--text); font-weight: 600; }
-ul { list-style: none; margin: 0; padding: 0; }
-#devices li { border-top: 1px solid var(--line); }
-#devices li:first-child { border-top: 0; }
-.row { display: grid; grid-template-columns: auto minmax(0, 1fr) 64px; align-items: center; gap: 10px; padding: 7px 0; }
-.row button { all: unset; cursor: pointer; min-width: 0; }
-.row button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.row strong { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row small { color: var(--soft); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sel strong { color: var(--velvet); }
-.meter { height: 6px; background: var(--wall); border-radius: 3px; overflow: hidden; }
-.meter i { display: block; height: 100%; width: 0; }
-input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--good); margin: 0; }
-.edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; padding: 2px 0 12px 28px; }
-.edit label, .setup label, .setup .lab { color: var(--soft); font-size: 12px; min-width: 0; display: block; }
-.edit input, .edit select, .setup input { width: 100%; background: var(--wall); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; color: var(--text); font-size: 14px; }
-.setup { display: grid; grid-template-columns: minmax(0, 1fr) 82px 82px auto; gap: 8px 10px; align-items: end; margin-top: 12px; }
-.seats { display: flex; align-items: center; gap: 6px; }
-.seats button { width: 30px; padding: 4px 0; }
-.seats output { min-width: 1.3em; text-align: center; font-variant-numeric: tabular-nums; }
-summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; }
-summary::-webkit-details-marker { display: none; }
-summary::before { content: "▸"; color: var(--soft); }
-details[open] summary::before { content: "▾"; }
-summary small { color: var(--soft); }
-.strength { display: grid; grid-template-columns: 112px minmax(0, 1fr) 46px; gap: 7px 10px; align-items: center; margin-top: 12px; }
-.strength label { color: var(--soft); }
-.strength output { text-align: right; font-variant-numeric: tabular-nums; }
-input[type=range] { width: 100%; accent-color: var(--good); margin: 0; }
-.edit p { grid-column: 1 / -1; margin: 0; color: var(--soft); font-size: 12px; }
-.edit button { justify-self: start; }
-#tips li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
-#tips li span { flex: 1; min-width: 0; }
-#tips b { font-variant-numeric: tabular-nums; color: var(--good); }
-#note { color: var(--soft); }
-@media (max-width: 860px) {
-  main { grid-template-columns: minmax(0, 1fr); }
-  .push { margin-left: 0; }
-  #lanes { grid-template-columns: 84px minmax(0, 1fr); }
-}
-@media (max-width: 480px) { .setup { grid-template-columns: 1fr 1fr; } .setup label:first-child { grid-column: 1 / -1; } }
-</style>
+<title>CineHomeFX</title>
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header>
-  <h1>CineHomeFX<span id="title"></span></h1>
-  <div class="cover push" title="Share of the effects that really arrives with these devices"><b id="pct">–</b><div><i id="pctbar"></i></div><span>of the film can be felt</span></div>
-  <select id="rooms" aria-label="Room profile"></select>
-  <button id="save">Save room</button><button id="copy">Save as new room</button><span id="note" role="status"></span>
-</header>
-<main>
+<nav aria-label="Areas">
+  <h1><img src="/icon.png" alt="" width="30" height="30">CineHomeFX</h1>
+  <button data-go="watch" aria-current="page">Watch</button>
+  <button data-go="films">Films</button>
+  <button data-go="room">Room</button>
+  <button data-go="setup">Setup</button>
+  <div id="side" aria-live="polite"></div>
+</nav>
+
+<main id="watch">
   <div class="col">
-    <video id="film" src="/media" controls playsinline preload="auto"></video>
+    <section id="ready" hidden>
+      <h2>Three steps to the first film</h2>
+      <ol id="steps"></ol>
+    </section>
+    <section class="stage">
+      <p id="nowapp" class="soft"></p>
+      <h2 id="nowtitle"></h2>
+      <p id="nowtime"></p>
+      <p id="nowmatch" class="soft"></p>
+      <div id="same" class="line" hidden></div>
+    </section>
+    <section>
+      <div class="fields">
+        <label>Film<select id="wfilm"></select></label>
+        <label>Room<select id="wroom"></select></label>
+      </div>
+      <fieldset class="choice" id="mode">
+        <legend class="sr">What happens to the devices</legend>
+        <label><input type="radio" name="mode" value="" checked><span><b>Rehearsal</b><small>Shows what would happen. No device is switched.</small></span></label>
+        <label><input type="radio" name="mode" value="live"><span><b>Live</b><small>Switches the devices in this room.</small></span></label>
+      </fieldset>
+      <div class="line"><button id="start" class="main">Start</button><span id="startnote" class="soft" role="status"></span></div>
+      <div id="shift" class="line" hidden>
+        <span>Effects</span><button data-by="-1">1 s later</button><button data-by="-0.1">0.1 s later</button><output id="shiftnow"></output><button data-by="0.1">0.1 s earlier</button><button data-by="1">1 s earlier</button>
+        <button id="keepshift" hidden>Remember for this film</button>
+      </div>
+    </section>
+    <section>
+      <div class="head"><h2>What happened</h2></div>
+      <ul id="log"><li class="soft">Nothing yet. Start the effects while a film is running.</li></ul>
+    </section>
+  </div>
+  <div class="col">
+    <section><div class="head"><h2 id="wroomname"></h2></div><div id="stage-watch"></div></section>
+    <section><div class="head"><h2>Devices</h2></div><ul id="wdevices"></ul></section>
+  </div>
+</main>
+
+<main id="films" class="single" hidden>
+  <div class="head"><h2 class="big">Films</h2><button id="addfilm" class="main push">Add a film</button></div>
+  <p class="soft">A film is measured here on your computer and gets an effect file. If somebody sends you a finished effect file (.fx.json), add it the same way.</p>
+  <ul id="jobs"></ul>
+  <ul id="filmlist"></ul>
+</main>
+
+<main id="room" hidden>
+  <div class="bar-top">
+    <label>Room<select id="rooms"></select></label>
+    <label>Film<select id="rfilm"></select></label>
+    <button id="undo" disabled>Undo</button><button id="newroom">New room</button><button id="delroom">Delete room</button>
+    <div class="cover push" title="Share of the effects that really arrives with these devices"><b id="pct">–</b><div><i id="pctbar"></i></div><span>of the film can be felt</span></div>
+  </div>
+  <div class="col">
+    <div id="screen"><video id="film" controls playsinline preload="auto"></video>
+      <div id="nofilm" hidden><p id="nofilmtext"></p><div class="line"><button id="linkfilm">Choose the film file</button><button id="play">Play without a picture</button></div><input id="scrub" type="range" min="0" step="0.1" aria-label="Position in the film"></div></div>
     <section>
       <div class="head">
         <h2>Timeline</h2>
@@ -119,8 +87,8 @@ input[type=range] { width: 100%; accent-color: var(--good); margin: 0; }
   </div>
   <div class="col">
     <section>
-      <div class="head"><h2>Room</h2><span id="now" class="push"></span></div>
-      <canvas id="room" aria-label="Room from above. Devices and seats can be moved with the mouse, the selected one also with the arrow keys."></canvas>
+      <div class="head"><h2>Room from above</h2><span id="now" class="push"></span></div>
+      <div id="stage-room"><canvas id="canvas" aria-label="Room from above. Devices and seats can be moved with the mouse, the selected one also with the arrow keys."></canvas></div>
       <div class="setup">
         <label>Room name<input id="rname" maxlength="60"></label>
         <label>Width in m<input id="rw" type="number" min="1" max="30" step="0.1"></label>
@@ -129,11 +97,11 @@ input[type=range] { width: 100%; accent-color: var(--good); margin: 0; }
       </div>
     </section>
     <section>
-      <details><summary><h2>Effect strength</h2><small id="strengthnote"></small></summary><div class="strength" id="strength"></div></details>
-    </section>
-    <section>
       <div class="head"><h2>Devices</h2><select id="add" class="push" aria-label="Add a device"></select></div>
       <ul id="devices"></ul>
+    </section>
+    <section>
+      <details><summary><h2>Effect strength and safety</h2><small id="strengthnote"></small></summary><div class="strength" id="strength"></div><div id="limits"></div></details>
     </section>
     <section>
       <div class="head"><h2>What would add the most to this film next</h2></div>
@@ -141,402 +109,38 @@ input[type=range] { width: 100%; accent-color: var(--good); margin: 0; }
     </section>
   </div>
 </main>
-<script>
-"use strict";
-const COLOR = {wind:"#8fcac3", hit:"#f0794c", rumble:"#cf8843", flash:"#f7efcf", glow:"#e9ae42", dark:"#8d8494", mist:"#aebccb", spray:"#62abe0", warmth:"#e2573f", cool:"#86b3f0", scent:"#bb94d4", tilt:"#adc46f", clear:"#82c79d"};
-const $ = id => document.getElementById(id), film = $("film"), canvas = $("room"), ctx = canvas.getContext("2d");
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const HZ = 20;
-let state, room, roomId, plan = {devices: [], cues: {}}, curves = {}, selected = null, view = "cues", span = 0, drag = null, dirty = false;
 
-const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-const info = d => ({...state.catalog[d.type], ...d});
-const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-const post = async (path, body) => {
-  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error);
-  return data;
-};
+<main id="setup" class="single" hidden>
+  <h2 class="big">Setup</h2>
+  <section>
+    <div class="head"><h2>Devices on your home network</h2><button id="discover" class="push">Search</button></div>
+    <p class="soft">Finds televisions, media players, hubs and lights. It only looks; nothing is switched.</p>
+    <ul id="found"></ul>
+  </section>
+  <section>
+    <div class="head"><h2>Player</h2></div>
+    <p class="soft">Where the film runs. The program asks it what is playing and at which second.</p>
+    <form id="playerform"></form>
+  </section>
+  <section>
+    <div class="head"><h2>Hubs</h2><select id="addhub" class="push" aria-label="Add a hub"></select></div>
+    <p class="soft">Only for devices behind a hub. Shelly, WLED, Tasmota, ESPHome and Govee are reached directly and need no entry here.</p>
+    <ul id="hubs"></ul>
+  </section>
+  <section>
+    <div class="head"><h2>AI direction</h2></div>
+    <p class="soft">Optional. Measuring finds bangs, flashes and movement. An AI looks at pictures of every scene and adds what they mean: rain, cold, the smell of smoke. Any model that can look at pictures works, online or on your own computer.</p>
+    <form id="aiform"></form>
+  </section>
+  <section>
+    <div class="head"><h2>Program</h2></div>
+    <ul id="tools"></ul>
+    <div class="line"><button id="showhome">Show my files</button><button id="quit" hidden>Quit the program</button></div>
+  </section>
+</main>
 
-const picked = () => selected?.startsWith?.("seat:") ? room.seats[+selected.slice(5)] : room?.devices.find(d => d.id === selected);
-const driverOf = via => state.drivers[state.connections[via] ?? via];
-function touch(replanning = true) {
-  dirty = true; $("save").textContent = "Save room •";
-  if (replanning) replan();
-}
-
-/* ---------- plan ---------- */
-let busy = false, again = false, tipTimer;
-async function replan() {
-  if (busy) { again = true; return; }
-  busy = true;
-  try {
-    plan = await post("/api/plan", room);
-    curves = Object.fromEntries(plan.devices.map(d => [d.id, curve(d)]));
-    $("pct").textContent = Math.round(plan.coverage * 100) + " %";
-    $("pctbar").style.width = plan.coverage * 100 + "%";
-    drawLanes();
-  } catch (e) { $("note").textContent = "Could not work out the plan: " + e.message; }
-  busy = false;
-  if (again) { again = false; replan(); }
-  clearTimeout(tipTimer);
-  tipTimer = setTimeout(tips, 350);
-}
-
-/* What is felt at the seat: devices need time to build up and to fade. */
-function curve(d) {
-  const n = Math.ceil(state.doc.duration * HZ) + 1, level = new Float32Array(n), which = new Int16Array(n).fill(-1);
-  let k = 0, now = 0, last = -1;
-  for (let i = 0; i < n; i++) {
-    const t = i / HZ;
-    while (k < d.steps.length && d.steps[k].to <= t) k++;
-    const on = k < d.steps.length && d.steps[k].from <= t + 1 / HZ, aim = on ? d.steps[k].value : 0;
-    if (on) last = k;
-    const rate = 1 / HZ / Math.max(aim > now ? d.spin_up : d.spin_down, 0.05);
-    now = aim > now ? Math.min(aim, now + rate) : Math.max(aim, now - rate);
-    level[i] = now; which[i] = now > 0.01 ? last : -1;
-  }
-  return {level, which, steps: d.steps};
-}
-function feel(id, t) {
-  const c = curves[id], i = Math.max(0, Math.min(Math.round(t * HZ), (c?.level.length ?? 1) - 1));
-  return c && c.which[i] >= 0 ? {level: c.level[i], step: c.steps[c.which[i]]} : {level: 0, step: null};
-}
-
-async function tips() {
-  const list = await post("/api/advice", room).catch(() => []);
-  $("tips").replaceChildren(...(list.length ? list.map(a => {
-    const b = el("button", {textContent: "Try it"});
-    b.onclick = () => addDevice(a.type, a.x, a.y);
-    return el("li", {}, el("b", {textContent: `+${Math.max(1, Math.round(a.gain * 100))} %`}), el("span", {textContent: a.label + (a.where ? `, ${a.where}` : "")}), b);
-  }) : [el("li", {textContent: "This room is complete for this film."})]));
-}
-
-/* ---------- timeline ---------- */
-let win = [0, 1];
-function windowAt(t) {
-  const D = state.doc.duration;
-  if (!span || span >= D) return [0, D];
-  const a = Math.max(0, Math.min(D - span, Math.floor(t / (span * .8)) * span * .8));
-  return [a, a + span];
-}
-function drawLanes() {
-  const [a, b] = win = windowAt(film.currentTime), pos = t => (t - a) / (b - a) * 100, box = $("lanes"), kids = [];
-  const lane = (name, items) => { const l = el("div", {className: "lane"}, ...items); l.onclick = seek; kids.push(el("div", {className: "name", textContent: name, title: name}), l); return l; };
-  const bar = (from, to, color, level, cls, text) => {
-    const n = el("button", {className: "bar " + cls, tabIndex: -1, title: text});
-    n.setAttribute("aria-label", text);
-    n.style.cssText = `left:${pos(from)}%;width:${(to - from) / (b - a) * 100}%;--c:${color};opacity:${.35 + .65 * level}`;
-    n.onclick = e => { e.stopPropagation(); film.currentTime = Math.max(0, from - 1); $("why").textContent = text; };
-    n.onmouseenter = () => $("why").textContent = text;
-    return n;
-  };
-  const inside = (f, t) => t > a && f < b;
-  if (state.doc.scenes) {
-    const l = lane("Scene", state.doc.scenes.filter(s => inside(s.t, s.end)).map(s => {
-      const n = el("div", {textContent: s.setting, title: s.setting});
-      n.style.cssText = `left:${pos(s.t)}%;width:${(s.end - s.t) / (b - a) * 100}%`;
-      return n;
-    }));
-    l.className = "lane scenes";
-  }
-  if (view === "cues") {
-    const HOW = {"ok": "", "stand-in": "Stand-in: ", "missing": "Device missing: ", "slow": "Devices too slow: ", "off": "Switched off: "};
-    for (const fx of Object.keys(state.effects)) {
-      const mine = state.doc.events.filter(e => e.effect === fx);
-      if (mine.length) lane(state.effects[fx], mine.filter(e => inside(e.t, e.t + e.dur)).map(e => {
-        const how = plan.cues[e.id]?.how ?? "off";
-        return bar(e.t, e.t + e.dur, COLOR[fx], e.level, how, `${clock(e.t)}  ${HOW[how]}${state.effects[fx]} ${Math.round(e.level * 100)} %. ${e.why ?? ""}`);
-      }));
-    }
-  } else {
-    for (const d of plan.devices) {
-      const me = room.devices.find(x => x.id === d.id);
-      if (me) lane(me.name, d.steps.filter(s => inside(s.from, s.to)).map(s =>
-        bar(s.from, s.to, s.color ?? COLOR[s.effect], s.value, "", `${clock(s.from)}  ${me.name} at ${Math.round(s.value * 100)} % for ${state.effects[s.effect].toLowerCase()}. ${s.note}`)));
-    }
-  }
-  const head = el("div", {id: "head"});
-  box.replaceChildren(...kids, head);
-  $("legend").replaceChildren(...(view === "cues"
-    ? [["ok", "arrives"], ["stand-in", "stand-in"], ["missing", "missing, too slow or switched off"]].map(([c, t]) => el("span", {}, el("i", {}, el("div", {className: "bar " + c})), t))
-    : [el("span", {textContent: "Bars show when devices switch. Slow devices start before the effect."})]));
-}
-function seek(e) {
-  const r = e.currentTarget.getBoundingClientRect();
-  film.currentTime = win[0] + (e.clientX - r.left) / r.width * (win[1] - win[0]);
-}
-
-/* ---------- devices ---------- */
-function listDevices() {
-  $("devices").replaceChildren(...room.devices.map(d => {
-    const on = el("input", {type: "checkbox", checked: d.enabled !== false});
-    on.setAttribute("aria-label", `Use ${d.name}`);
-    on.onchange = () => { d.enabled = on.checked; touch(); };
-    const pick = el("button", {}, el("strong", {textContent: d.name}), el("small", {id: "s-" + d.id, textContent: info(d).label}));
-    pick.setAttribute("aria-expanded", selected === d.id);
-    pick.onclick = () => { selected = selected === d.id ? null : d.id; listDevices(); };
-    const meter = el("div", {className: "meter"}, el("i", {id: "m-" + d.id}));
-    const li = el("li", {className: selected === d.id ? "sel" : ""}, el("div", {className: "row"}, on, pick, meter));
-    if (selected === d.id) {
-      const name = el("input", {value: d.name ?? ""});
-      name.oninput = () => { d.name = name.value; pick.firstChild.textContent = name.value; touch(false); };
-      const via = el("select"), target = el("input", {value: d.target ?? ""}), list = el("datalist", {id: "targets-" + d.id}), hint = el("p");
-      target.setAttribute("list", list.id);
-      const own = el("optgroup", {label: "Connections from the setup"}), direct = el("optgroup", {label: "Direct, without a hub"}), need = el("optgroup", {label: "Needs an entry in the setup"});
-      const connected = new Set(Object.values(state.connections));
-      for (const [n, type] of Object.entries(state.connections)) own.append(el("option", {value: n, textContent: `${n}: ${state.drivers[type].label}`}));
-      for (const [n, dr] of Object.entries(state.drivers)) {
-        if (!dr.needs_connection) direct.append(el("option", {value: n, textContent: dr.label}));
-        else if (!connected.has(n)) need.append(el("option", {value: n, textContent: dr.label, disabled: true}));
-      }
-      via.append(el("option", {value: "", textContent: "not connected"}), ...[own, direct, need].filter(g => g.children.length));
-      if (d.via && ![...via.options].some(o => o.value === d.via)) via.append(el("option", {value: d.via, textContent: `${d.via} (not in the setup)`}));
-      via.value = d.via ?? "";
-      const suggest = async () => {
-        const dr = driverOf(d.via);
-        target.placeholder = dr?.target ?? "";
-        hint.textContent = !d.via ? "Without a connection the device is planned and shown, but never switched." : dr ? `Target: ${dr.target}` : "";
-        list.replaceChildren();
-        if (!d.via) return;
-        if (d.via === "govee") hint.textContent = "Searching for Govee devices on the home network …";
-        const found = await fetch(`/api/targets?via=${encodeURIComponent(d.via)}&type=${encodeURIComponent(d.type)}`).then(r => r.json()).catch(() => []);
-        if (selected !== d.id) return;
-        list.replaceChildren(...found.map(f => el("option", {value: f.value, label: f.label})));
-        hint.textContent = (dr ? `Target: ${dr.target}. ` : "") + (found.length ? `${found.length} suggestions as you type.` : "");
-      };
-      via.onchange = () => { d.via = via.value; touch(false); suggest(); };
-      target.oninput = () => { d.target = target.value; touch(false); };
-      const del = el("button", {textContent: "Remove"});
-      del.onclick = () => { room.devices = room.devices.filter(x => x !== d); selected = null; listDevices(); touch(); };
-      const i = info(d), kind = {onoff: "on and off only", steps: `${i.steps?.length} steps`, level: "continuous"}[i.control];
-      li.append(el("div", {className: "edit"}, el("label", {}, "Name", name), el("label", {}, "Connection", via), el("label", {}, "Target", target), list, hint,
-        el("p", {textContent: `${Object.keys(i.provides).map(x => state.effects[x]).join(", ")}; ${kind}; start-up ${i.spin_up} s${d.live_audio ? "; runs off the bass channel" : ""}${i.follows_picture ? "; follows the TV picture and is never switched" : ""}`}), del));
-      suggest();
-    }
-    return li;
-  }));
-}
-function addDevice(type, x, y) {
-  let n = 1;
-  while (room.devices.some(d => d.id === type + n)) n++;
-  const c = state.catalog[type];
-  room.devices.push({id: type + n, type, name: c.label, x: x ?? room.size.w / 2, y: y ?? room.size.d / 2, via: "", target: ""});
-  selected = type + n;
-  listDevices(); touch();
-}
-
-/* ---------- room setup ---------- */
-function fillSetup() {
-  $("rname").value = room.name ?? ""; $("rw").value = room.size.w; $("rd").value = room.size.d; $("seatn").textContent = room.seats.length;
-  $("seatless").disabled = room.seats.length < 2;
-  const s = room.strength ?? {}, changed = Object.keys(s).length;
-  $("strengthnote").textContent = changed ? `${changed} changed` : "all at 100 %";
-  $("strength").replaceChildren(...Object.entries(state.effects).filter(([fx]) => fx !== "clear").flatMap(([fx, label]) => {
-    const range = el("input", {type: "range", min: 0, max: 150, step: 10, value: Math.round((s[fx] ?? 1) * 100), id: "st-" + fx});
-    const out = el("output", {textContent: range.value === "0" ? "off" : range.value + " %"});
-    range.oninput = () => {
-      out.textContent = range.value === "0" ? "off" : range.value + " %";
-      room.strength = {...room.strength, [fx]: range.value / 100};
-      if (range.value === "100") delete room.strength[fx];
-      const n = Object.keys(room.strength).length;
-      $("strengthnote").textContent = n ? `${n} changed` : "all at 100 %";
-      touch();
-    };
-    const name = el("label", {textContent: label}); name.htmlFor = range.id;
-    return [name, range, out];
-  }));
-}
-function resize(key, input) {
-  const v = Math.round(Math.max(1, Math.min(30, +input.value || 0)) * 10) / 10;
-  if (!input.value || v === room.size[key]) return;
-  room.size[key] = v;
-  for (const o of [...room.seats, ...room.devices]) { o.x = Math.min(o.x, room.size.w); o.y = Math.min(o.y, room.size.d); }
-  touch();
-}
-
-/* ---------- room ---------- */
-let S = 1, puffs = [];
-const PAD = 14;
-function fit() {
-  const w = canvas.clientWidth, r = devicePixelRatio || 1;
-  S = (w - 2 * PAD) / room.size.w;
-  const h = room.size.d * S + 2 * PAD;
-  canvas.style.height = h + "px";
-  if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
-  ctx.setTransform(r, 0, 0, r, PAD * r, PAD * r);
-}
-const middle = () => ({x: room.seats.reduce((a, s) => a + s.x, 0) / room.seats.length, y: room.seats.reduce((a, s) => a + s.y, 0) / room.seats.length});
-const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
-function halo(x, y, r, color, a) {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(color, a)); g.addColorStop(1, rgba(color, 0));
-  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
-}
-function glyph(icon, spin) {
-  ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.beginPath();
-  if (icon === "fan") { ctx.rotate(spin); for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI * 2 / 3); ctx.moveTo(0, 0); ctx.ellipse(0, -4.6, 2.3, 4.4, .35, 0, 7); } ctx.fill(); return; }
-  if (icon === "light" || icon === "strobe") { ctx.arc(0, 0, 3.2, 0, 7); ctx.fill(); ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.moveTo(Math.cos(a) * 5.2, Math.sin(a) * 5.2); ctx.lineTo(Math.cos(a) * 7.6, Math.sin(a) * 7.6); } }
-  else if (icon === "shaker") for (const r of [2, 4.6, 7.2]) { ctx.moveTo(r, 0); ctx.arc(0, 0, r, 0, 7); }
-  else if (icon === "air") { ctx.arc(0, 0, 6.5, .6, 5.4); ctx.moveTo(3, -6.5); ctx.lineTo(4.8, -4.3); ctx.lineTo(2, -3.2); ctx.moveTo(2, 0); ctx.arc(0, 0, 2, 0, 7); }
-  else if (icon === "cool") for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + Math.PI / 6; ctx.moveTo(Math.cos(a) * 7, Math.sin(a) * 7); ctx.lineTo(-Math.cos(a) * 7, -Math.sin(a) * 7); }
-  else if (icon === "mist") for (const y of [-4, 0, 4]) { ctx.moveTo(-6, y); ctx.bezierCurveTo(-3, y - 3, 0, y + 3, 6, y); }
-  else if (icon === "spray") { ctx.moveTo(0, -7); ctx.bezierCurveTo(7, 2, 4, 7, 0, 7); ctx.bezierCurveTo(-4, 7, -7, 2, 0, -7); }
-  else if (icon === "heat") for (const x of [-4, 0, 4]) { ctx.moveTo(x, 6); ctx.bezierCurveTo(x - 3, 2, x + 3, -2, x, -6); }
-  else if (icon === "tilt") { ctx.moveTo(-7, 4); ctx.lineTo(7, -4); ctx.moveTo(0, 0); ctx.lineTo(0, 7); }
-  else { ctx.moveTo(0, 6); ctx.bezierCurveTo(-8, 0, 0, -2, 0, -7); ctx.bezierCurveTo(0, -2, 8, 0, 0, 6); }
-  ctx.stroke();
-}
-const spins = {};
-function drawRoom(t, dt) {
-  fit();
-  const W = room.size.w * S, D = room.size.d * S, c = middle(), live = room.devices.filter(d => d.enabled !== false).map(d => ({d, i: info(d), ...feel(d.id, t)}));
-  ctx.fillStyle = "#120f0d"; ctx.fillRect(-PAD, -PAD, W + 2 * PAD, D + 2 * PAD);
-  ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W, D, 5); ctx.clip();
-  ctx.fillStyle = "#2a231e"; ctx.fillRect(0, 0, W, D);
-  ctx.strokeStyle = "rgba(255,240,220,.035)"; ctx.lineWidth = 1;
-  for (let x = 0; x < W; x += S * .5) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, D); ctx.stroke(); }
-  let shake = 0, lean = 0;
-  for (const {d, level, step} of live) {
-    if (!step) continue;
-    const x = d.x * S, y = d.y * S, fx = step.effect;
-    if (fx === "flash") halo(x, y, S * 2.6, step.color ?? "#ffffff", .42 * level);          // softened on purpose
-    if (fx === "glow") halo(x, y, S * 2.2, step.color ?? COLOR.glow, .6 * level);
-    if (fx === "warmth") halo(x, y, S * 2.4, COLOR.warmth, .45 * level);
-    if (fx === "rumble" || fx === "hit") shake = Math.max(shake, level);
-    if (fx === "tilt") lean = level;
-  }
-  ctx.fillStyle = "#080706"; ctx.fillRect(W / 2 - S * .85, 3, S * 1.7, 6);
-  const k = calm.matches ? 0 : shake * 2.6;
-  for (const [n, s] of room.seats.entries()) {
-    ctx.save();
-    ctx.translate(s.x * S + (Math.random() - .5) * k, s.y * S + (Math.random() - .5) * k); ctx.rotate(lean * .08);
-    ctx.fillStyle = shake > .02 ? "#d5503f" : "#8e3a30";
-    ctx.beginPath(); ctx.roundRect(-S * .3, -S * .42, S * .6, S * .95, 7); ctx.fill();
-    if (selected === "seat:" + n) { ctx.strokeStyle = "#f2e9dd"; ctx.lineWidth = 2.5; ctx.stroke(); }
-    ctx.fillStyle = "rgba(255,235,220,.16)"; ctx.beginPath(); ctx.roundRect(-S * .22, S * .24, S * .44, S * .2, 5); ctx.fill();
-    ctx.restore();
-  }
-  emit(live, c, film.paused ? 0 : dt);
-  ctx.restore();
-  for (const {d, i, level, step} of room.devices.map(d => live.find(l => l.d === d) ?? {d, i: info(d), level: 0, step: null})) {
-    const color = step ? step.color ?? COLOR[step.effect] : "#b7a897", off = d.enabled === false;
-    spins[d.id] = (spins[d.id] ?? 0) + level * dt * (calm.matches ? 2 : 16);
-    ctx.save(); ctx.globalAlpha = off ? .35 : 1; ctx.translate(d.x * S, d.y * S);
-    ctx.fillStyle = "#17120f"; ctx.strokeStyle = d.id === selected ? "#f2e9dd" : color; ctx.lineWidth = d.id === selected ? 2.5 : 1 + level * 1.5;
-    if (i.above) ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.arc(0, 0, 12, 0, 7); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = ctx.strokeStyle = color; glyph(i.icon, spins[d.id]); ctx.restore();
-  }
-}
-function emit(live, c, dt) {
-  for (const {d, i, level, step} of live) {
-    if (!step || level < .05 || !["wind", "mist", "spray", "cool", "scent", "clear"].includes(step.effect)) continue;
-    if (Math.random() > level * dt * (calm.matches ? 6 : 45)) continue;
-    const far = Math.hypot(c.x - d.x, c.y - d.y) || 1, above = i.above, a = above ? Math.random() * 7 : Math.atan2(c.y - d.y, c.x - d.x) + (Math.random() - .5) * .5;
-    const v = {wind: 2.4, spray: 3, mist: .45, cool: .5, scent: .3, clear: .25}[step.effect] * (.5 + level / 2) * (above ? .45 : 1);
-    puffs.push({x: d.x, y: d.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life: step.effect === "wind" ? Math.min(1.5, (far + .5) / v) : 3, fx: step.effect, o: .25 + level * .55});
-  }
-  puffs = puffs.filter(p => (p.age += dt) < p.life).slice(-500);
-  for (const p of puffs) {
-    p.x += p.vx * dt; p.y += p.vy * dt;
-    const a = p.o * Math.sin(Math.PI * Math.min(1, p.age / p.life));
-    if (p.fx === "wind" || p.fx === "spray") {
-      ctx.strokeStyle = rgba(COLOR[p.fx], a); ctx.lineWidth = p.fx === "spray" ? 2.2 : 1.5; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(p.x * S, p.y * S); ctx.lineTo((p.x - p.vx * (p.fx === "spray" ? .03 : .09)) * S, (p.y - p.vy * (p.fx === "spray" ? .03 : .09)) * S); ctx.stroke();
-    } else halo(p.x * S, p.y * S, S * (.15 + .3 * p.age / p.life), COLOR[p.fx], a * .55);
-  }
-}
-const spot = e => { const r = canvas.getBoundingClientRect(); return {x: (e.clientX - r.left - PAD) / S, y: (e.clientY - r.top - PAD) / S}; };
-const place = (d, x, y) => { d.x = Math.round(Math.max(0, Math.min(room.size.w, x)) * 100) / 100; d.y = Math.round(Math.max(0, Math.min(room.size.d, y)) * 100) / 100; touch(); };
-canvas.onpointerdown = e => {
-  const p = spot(e), near = room.devices.map(d => ({d, q: Math.hypot(d.x - p.x, d.y - p.y) * S})).sort((a, b) => a.q - b.q)[0];
-  const seat = room.seats.findIndex(s => Math.abs(p.x - s.x) < .32 && p.y - s.y > -.45 && p.y - s.y < .56);
-  if (near && near.q <= 20) { drag = near.d; selected = drag.id; }          // devices lie on top of seats
-  else if (seat >= 0) { drag = room.seats[seat]; selected = "seat:" + seat; }
-  else return;
-  canvas.setPointerCapture(e.pointerId); canvas.classList.add("drag"); listDevices();
-};
-canvas.onpointermove = e => { if (drag) { const p = spot(e); place(drag, p.x, p.y); } };
-canvas.onpointerup = canvas.onpointercancel = () => { drag = null; canvas.classList.remove("drag"); };
-addEventListener("keydown", e => {
-  const step = {ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1]}[e.key], d = room && picked();
-  if (!step || !d || e.target.closest?.("input, select, video")) return;
-  e.preventDefault(); place(d, d.x + step[0], d.y + step[1]);
-});
-
-/* ---------- loop ---------- */
-let before = performance.now();
-function tick(ts) {
-  const dt = Math.min(.1, (ts - before) / 1000), t = film.currentTime;
-  before = ts;
-  const w = windowAt(t);
-  if (w[0] !== win[0] || w[1] !== win[1]) drawLanes();
-  const lane = document.querySelector(".lane"), head = $("head");
-  if (lane && head) { head.style.left = lane.offsetLeft + (t - win[0]) / (win[1] - win[0]) * lane.clientWidth + "px"; }
-  drawRoom(t, dt);
-  for (const d of room.devices) {
-    const f = d.enabled === false ? {level: 0} : feel(d.id, t), m = $("m-" + d.id), s = $("s-" + d.id);
-    if (m) { m.style.width = f.level * 100 + "%"; m.style.background = f.step ? f.step.color ?? COLOR[f.step.effect] : ""; }
-    const text = f.step ? f.step.note || state.effects[f.step.effect] : info(d).label;
-    if (s && s.textContent !== text) s.textContent = text;
-  }
-  const scene = state.doc.scenes?.find(s => s.t <= t && t < s.end)?.setting ?? "", now = [...new Set(state.doc.events.filter(e => e.t <= t && t < e.t + e.dur).map(e => state.effects[e.effect]))].join(", ");
-  if ($("now").dataset.is !== scene + now) { $("now").dataset.is = scene + now; $("now").replaceChildren(el("b", {textContent: scene}), now ? (scene ? ": " : "") + now : ""); }
-  requestAnimationFrame(tick);
-}
-function enter(id) {
-  roomId = id; room = structuredClone(state.rooms[id]); selected = null; puffs = []; dirty = false;
-  $("save").textContent = "Save room";
-  $("rooms").value = id; listDevices(); fillSetup(); return replan();
-}
-
-(async () => {
-  state = await (await fetch("/api/state")).json();
-  $("title").textContent = state.doc.title;
-  $("rooms").replaceChildren(...Object.entries(state.rooms).map(([id, r]) => el("option", {value: id, textContent: r.name})));
-  $("rooms").onchange = e => enter(e.target.value);
-  $("add").replaceChildren(el("option", {value: "", textContent: "Add a device"}), ...Object.entries(state.catalog).map(([id, c]) => el("option", {value: id, textContent: c.label})));
-  $("add").onchange = e => { if (e.target.value) addDevice(e.target.value); e.target.value = ""; };
-  $("span").onchange = e => { span = +e.target.value; drawLanes(); };
-  for (const b of document.querySelectorAll("[data-view]")) b.onclick = () => { view = b.dataset.view; document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawLanes(); };
-  const store = async id => {
-    try {
-      await post("/api/rooms/" + id, room);
-      const isNew = !state.rooms[id];
-      state.rooms[id] = structuredClone(room); roomId = id; dirty = false; $("save").textContent = "Save room";
-      if (isNew) $("rooms").append(el("option", {value: id}));
-      [...$("rooms").options].find(o => o.value === id).textContent = room.name || id;
-      $("rooms").value = id; $("note").textContent = "Saved";
-    } catch (e) { $("note").textContent = "Not saved: " + e.message; }
-    setTimeout(() => $("note").textContent = "", 4000);
-  };
-  $("save").onclick = () => store(roomId);
-  $("copy").onclick = () => {
-    const base = (room.name || "room").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 34) || "room";
-    let id = base, n = 2;
-    while (state.rooms[id]) id = `${base}-${n++}`;       // never overwrite another room
-    store(id);
-  };
-  $("rname").oninput = () => { room.name = $("rname").value; touch(false); };
-  $("rw").onchange = () => resize("w", $("rw"));
-  $("rd").onchange = () => resize("d", $("rd"));
-  $("seatmore").onclick = () => {
-    const last = room.seats[room.seats.length - 1];
-    room.seats.push({x: Math.round(Math.min(room.size.w, last.x + .8) * 100) / 100, y: last.y});
-    selected = "seat:" + (room.seats.length - 1); fillSetup(); listDevices(); touch();
-  };
-  $("seatless").onclick = () => {
-    if (room.seats.length < 2) return;
-    room.seats.splice(selected?.startsWith?.("seat:") ? +selected.slice(5) : room.seats.length - 1, 1);
-    selected = null; fillSetup(); touch();
-  };
-  addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
-  await enter(state.rooms["my-cinema"] ? "my-cinema" : Object.keys(state.rooms)[0]);
-  requestAnimationFrame(tick);
-})();
-</script>
+<dialog id="dialog"><form method="dialog"><h2></h2><p></p><div class="line"><button value="yes" class="main"></button><button value="">Cancel</button></div></form></dialog>
+<div id="note" role="status"></div>
+<script src="/app.js"></script>
 </body>
 </html>

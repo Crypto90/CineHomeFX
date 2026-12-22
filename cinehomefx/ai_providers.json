@@ -1,0 +1,11 @@
+{
+  "_about": "AI services that can judge the scenes. api = which dialect they speak (anthropic, openai, ollama). A new service with an OpenAI-compatible interface is one entry here. per_request: scenes per question. image string: the picture is sent as plain text instead of an object.",
+  "claude": {"label": "Claude (Anthropic)", "api": "anthropic", "model": "claude-opus-5-5", "key": "API key from the Claude Console. Leave it empty to use an existing sign-in (ant auth login)", "key_optional": true, "per_request": 8},
+  "openai": {"label": "OpenAI", "api": "openai", "url": "https://api.openai.com/v1", "key": "API key from platform.openai.com", "per_request": 6},
+  "gemini": {"label": "Google Gemini", "api": "openai", "url": "https://generativelanguage.googleapis.com/v1beta/openai", "key": "API key from Google AI Studio", "per_request": 6},
+  "mistral": {"label": "Mistral", "api": "openai", "url": "https://api.mistral.ai/v1", "key": "API key from the Mistral console", "image": "string", "max_tokens": 8000, "per_request": 4},
+  "openrouter": {"label": "OpenRouter (many models, one key)", "api": "openai", "url": "https://openrouter.ai/api/v1", "key": "API key from openrouter.ai", "max_tokens": 8000, "per_request": 4},
+  "ollama": {"label": "Ollama", "api": "ollama", "url": "http://localhost:11434", "local": true, "per_request": 1, "note": "Download a model with vision in Ollama first, for example a Gemma, Qwen-VL or LLaVA model"},
+  "lmstudio": {"label": "LM Studio", "api": "openai", "url": "http://localhost:1234/v1", "local": true, "max_tokens": 8000, "per_request": 1, "note": "Load a model with vision in LM Studio and start its local server"},
+  "custom": {"label": "Other OpenAI-compatible server", "note": "For llama.cpp, vLLM, LocalAI, Jan and everything else that speaks the OpenAI dialect", "api": "openai", "url": "http://localhost:8080/v1", "ask_url": true, "key": "API key, if the server wants one", "key_optional": true, "max_tokens": 8000, "per_request": 1}
+}

@@ -100,8 +100,10 @@ class Room:
                 self.send(dev, step, t)
 
 
-def run(read, send, docs, profile, title=None, trim=0.0, can=lambda device: (True, ""), prepare=None, follows_picture=None, tell=print, stop=lambda: False, now=time.monotonic, sleep=time.sleep):
-    """read() -> sources.Report or None. send(device, step, film_time). trim > 0 switches earlier."""
+def run(read, send, docs, profile, title=None, trim=0.0, can=lambda device: (True, ""), prepare=None, follows_picture=None, tell=print, stop=lambda: False, now=time.monotonic, sleep=time.sleep, hint=" Give it with --title."):
+    """read() -> sources.Report or None. send(device, step, film_time). trim > 0 switches earlier;
+    a function instead of a number can change it while the film runs. hint: how to name the film by hand."""
+    early = trim if callable(trim) else lambda: trim
     chosen = None
     if title:
         chosen, maybe = library.find(docs, title)
@@ -154,17 +156,17 @@ def run(read, send, docs, profile, title=None, trim=0.0, can=lambda device: (Tru
                     elif doc:
                         say(f"{report.app}: {doc['title']}" + (", playing" if report.playing else ", paused"))
                     elif maybe:
-                        say(f"{report.app} reports \"{report.title}\". Is it {' or '.join(d['title'] for d in maybe)}? Then start with --title.")
+                        say(f"{report.app} reports \"{report.title}\". Is it {' or '.join(d['title'] for d in maybe)}?{hint}")
                     elif report.title:
                         say(f"{report.app}: \"{report.title}\" is not in the database yet.")
                     else:
-                        say(f"{report.app} does not reveal the title. Give it with --title.")
+                        say(f"{report.app} does not reveal the title.{hint}")
                 except ConnectionError as e:
                     say(str(e))
                 pending = None
             if room:
                 live = report and report.playing and report.position is not None and t - answered < LOST
-                room.at(library.film_time(playing, report.source, report.position + (t - report.at)) + trim if live else None, report.jitter <= PRECISE if live else True)
+                room.at(library.film_time(playing, report.source, report.position + (t - report.at)) + early() if live else None, report.jitter <= PRECISE if live else True)
             sleep(0.02)
     finally:
         if room:

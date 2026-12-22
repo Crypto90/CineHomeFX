@@ -1,102 +1,56 @@
-"""python3 -m cinehomefx analyze film.mp4   ->  film.fx.json"""
+"""The program and its terminal commands. Without a command the program opens."""
 import argparse
-import json
 import os
+import signal
 import sys
 import time
 
-from . import ai, cues, detect, director, signals
+from . import analysis
 
 
-def stem(path):
-    return os.path.splitext(path)[0]
-
-
-def bar(label, total):
-    def show(done, whole=total):
-        if sys.stderr.isatty():
-            print(f"\r  {label} {min(100, 100 * done / max(whole, 1e-6)):3.0f} %", end="", file=sys.stderr)
-    return show
-
-
-def measure(path):
-    """Candidates and scenes; cached next to the film because long films take a while."""
-    folder, info = stem(path) + ".scenes", signals.probe(path)
-    cache, stat = os.path.join(folder, "measured.json"), os.stat(path)
-    key = [stat.st_size, int(stat.st_mtime), 5]
-    if os.path.exists(cache):
-        with open(cache, encoding="utf-8") as f:
-            data = json.load(f)
-        if data["key"] == key:
-            return data
-    print("Measuring picture and sound ...")
-    v = signals.picture(path, bar("picture", info["duration"]))
-    a = signals.sound(path, info["channels"], bar("sound", info["duration"]))
-    data = {"key": key, "duration": info["duration"], "candidates": detect.candidates(v, a),
-            "scenes": ai.split(v["thumb"], info["duration"]), "notes": signals.subtitles(path, info["subtitle"])}
-    os.makedirs(folder, exist_ok=True)
-    with open(cache, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
-    return data
+def bar(step, done, total):
+    if sys.stderr.isatty():
+        print(f"\r  {step} {min(100, 100 * done / max(total, 1e-6)):3.0f} %   ", end="", file=sys.stderr)
 
 
 def scenes(args):
-    data, folder = measure(args.film), stem(args.film) + ".scenes"
-    print(f"Making stills for {len(data['scenes'])} scenes ...")
-    described = ai.prepare(args.film, folder, data["scenes"], data["candidates"], data["notes"], bar("scene", len(data["scenes"])))
+    folder = analysis.stem(args.film) + ".scenes"
+    data = analysis.measure(args.film, folder, bar)
+    described = analysis.stills(args.film, folder, data, bar)
     print(f"Done: {folder}/request.json\nPut the answer into {folder}/answer.json, then run: analyze --answer")
     return data, folder, described
 
 
 def analyze(args):
-    judged = None
-    if args.ai or args.answer:
-        folder = stem(args.film) + ".scenes"
-        path = os.path.join(folder, "answer.json")
-        if args.ai:
-            data, folder, described = scenes(args)
-            print(f"{ai.MODEL} is judging the scenes ...")
-            answer = ai.ask(folder, described, progress=bar("scene", len(described)))
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(answer, f, ensure_ascii=False, indent=1)
-        else:
-            data = measure(args.film)
-            described = ai.describe(data["scenes"], data["candidates"], data["notes"])
-            with open(path, encoding="utf-8") as f:
-                answer = json.load(f)
-        judged = ai.verdict(answer, described, data["candidates"])
-        unknown = [i for s in answer["scenes"] for i in s.get("drop", []) + s.get("keep", []) if i not in {c["id"] for c in data["candidates"]}]
-        if unknown:
-            print(f"  Warning: {len(unknown)} of the AI's verdicts no longer match any measurement: {', '.join(unknown[:5])}")
-        if judged["ignored"]:
-            print(f"  ignored {judged['ignored']} unusable entries from the AI")
+    folder = analysis.stem(args.film) + ".scenes"
+    if args.ai is not None:
+        from . import providers
+        provider = providers.from_setup(read_setup(args.setup) if os.path.exists(args.setup) else {}, args.ai or None)
+        data, folder, described = scenes(args)
+        analysis.ask(folder, described, provider, bar)
     else:
-        data = measure(args.film)
-    doc = cues.document(os.path.basename(stem(args.film)), data["duration"], director.direct(data["candidates"], judged))
-    if judged:
-        doc["scenes"] = judged["settings"]
-    out = args.out or stem(args.film) + ".fx.json"
-    if os.path.exists(out):                 # what people added by hand survives a new analysis
-        with open(out, encoding="utf-8") as f:
-            doc.update({k: v for k, v in json.load(f).items() if k in ("title", "aka", "series", "timing")})
-    cues.save(out, doc)
-    count = {}
-    for e in doc["events"]:
-        count[e["effect"]] = count.get(e["effect"], 0) + 1
-    print(f"{out}: {len(doc['events'])} effects  " + ", ".join(f"{cues.EFFECTS[k]} {n}" for k, n in sorted(count.items())))
+        data = analysis.measure(args.film, folder, bar)
+    judged = analysis.read_answer(folder, data) if args.answer or args.ai is not None else None
+    out = args.out or analysis.stem(args.film) + ".fx.json"
+    print(f"{out}: {analysis.summary(analysis.write(out, analysis.nice_title(args.film), data, judged))}")
 
 
-def preview(args):
-    from .server import serve
-    serve(args.film, args.rooms, args.port, args.setup)
+def gui(args):
+    from .desktop import start
+    start(getattr(args, "home", None), getattr(args, "port", None), getattr(args, "window", "auto"), getattr(args, "film", None))
+
+
+def read_setup(path):
+    import json
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def load_setup(args):
     from . import outputs, sources
     if not os.path.exists(args.setup):
         raise ValueError(f"{args.setup} is missing. Copy setup.example.json and adjust it")
-    with open(args.setup, encoding="utf-8") as f:
-        setup = json.load(f)
+    setup = read_setup(args.setup)
     hub = outputs.Hub(setup)
     return hub, sources.make(setup.get("player", {}), hub)
 
@@ -120,8 +74,17 @@ def probe(args):
         time.sleep(1)
 
 
+def say(text):
+    """Printing into a window that is already closed must not get in the way of switching off."""
+    try:
+        print(text, flush=True)
+    except OSError:
+        pass
+
+
 def follow(args):
-    from . import follow as f, library
+    from . import library
+    from .session import Session
     docs = library.load(args.library)
     if not docs:
         raise ValueError(f"No effect files in {args.library}")
@@ -129,59 +92,34 @@ def follow(args):
     if not os.path.exists(path):
         there = sorted(n[:-5] for n in os.listdir(args.rooms) if n.endswith(".json")) if os.path.isdir(args.rooms) else []
         raise ValueError(f"There is no room \"{args.room}\". Available: {', '.join(there) or 'none'}. Choose one with --room")
-    with open(path, encoding="utf-8") as fh:
-        profile = json.load(fh)
     hub, source = load_setup(args)
-
-    unreachable = set()
-
-    def can(device):
-        try:
-            return hub.can(device)
-        except ValueError as e:
-            if args.live:
-                return False, str(e)
-            unreachable.add(str(e))         # a dry run shows the plan even for devices not connected yet
-            return True, ""
-
-    def show(device, step, t):
-        where = "      " if t is None else f"{int(t // 60)}:{t % 60:04.1f}"
-        print(f"  {where}  {device['name']}: " + (f"{round(step['value'] * 100)} %  ({step['note']})" if step else "off"))
-
-    print(f"{len(docs)} title{'' if len(docs) == 1 else 's'} in the database. " + ("Devices will be switched." if args.live else "Dry run, nothing is switched (--live switches)."))
-    switch = f.Switcher(hub.send) if args.live else None
-    for d in profile["devices"]:
-        can({**d, "needs_watchdog": False})
-    if unreachable:
-        print("Not connected yet: " + "; ".join(sorted(unreachable)))
-    try:
-        def both(device, step, t):          # in a live run the terminal still says what was sent and when
-            show(device, step, t)
-            switch(device, step, t)
-        f.run(source.read, both if switch else show, docs, profile, args.title, args.trim, can, hub.prepare if args.live else None, hub.follows_picture)
-    except KeyboardInterrupt:
-        print("Stopped, everything off.")
-    finally:
-        if switch:
-            switch.close()
-        hub.close()
+    print(f"{len(docs)} title{'' if len(docs) == 1 else 's'} in the database. " + ("Devices will be switched." if args.live else "Rehearsal, nothing is switched (--live switches)."))
+    session = Session(hub, source, docs, read_setup(path), args.title, args.live, args.trim, say, " Give it with --title.")
+    for name in ("SIGINT", "SIGTERM", "SIGHUP"):                # Ctrl+C, being ended, the terminal window is closed
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), lambda *_: session.ending.set())
+    session.run()
+    if args.live:
+        say("Stopped, everything off.")
 
 
 def find(args):
-    from . import outputs
-    found = outputs.govee_find()
-    print("Govee devices with local control:" if found else "No Govee device answers. Switch on \"LAN Control\" for the device in the Govee app.")
-    for d in sorted(found, key=lambda d: d.get("ip", "")):
-        state = outputs.govee_state(d["ip"]) or {}
-        now = f"on, {state.get('brightness')} %" if state.get("onOff") else "off"
-        print(f'  {d.get("sku", "?"):8} "via": "govee", "target": "{d.get("ip")}"   now {now}')
+    from . import discover
+    found = discover.everything()
+    for f in found:
+        print(f"  {f['what']:26} {f['name']:32} {f.get('target') or f.get('url') or f.get('host')}")
+    print(f"{len(found)} found. Govee lights only answer with \"LAN Control\" switched on in the Govee app.")
 
 
 def drivers(args):
     from . import outputs, planner, sources
+    from . import providers
     print("Players:")
-    for name, text in sources.PLAYERS.items():
-        print(f"  {name:16} {text}")
+    for name, p in sources.PLAYERS.items():
+        print(f"  {name:16} {p['label']} ({', '.join(f['key'] for f in p['fields'])})" + (f". {p['note']}" if p.get("note") else ""))
+    print("\nAI services (for judging the scenes):")
+    for name, p in providers.PROVIDERS.items():
+        print(f"  {name:16} {p['label']}" + ("  [runs on your own computer]" if p.get("local") else ""))
     print("\nDevice connections (via):")
     for name, d in outputs.DRIVERS.items():
         timer = "  [with off-timer]" if "on_guarded" in d else ""
@@ -190,24 +128,27 @@ def drivers(args):
 
 
 def main():
-    p = argparse.ArgumentParser(prog="cinehomefx", description="Film in, effect file out.")
-    sub = p.add_subparsers(dest="command", required=True)
-    a = sub.add_parser("analyze", help="Create the effect file")
+    p = argparse.ArgumentParser(prog="cinehomefx", description="4D effects for the home cinema. Without a command the program opens.")
+    sub = p.add_subparsers(dest="command")
+    g = sub.add_parser("app", help="Open the program (the same as no command)")
+    v = sub.add_parser("preview", help="Open the program with one film next to its effect file")
+    v.add_argument("film")
+    for c in (g, v):
+        c.add_argument("--home", help="folder for rooms, films and settings")
+        c.add_argument("--port", type=int)
+        c.add_argument("--window", choices=["auto", "browser", "none", "host"], default="auto", help="auto: a window of its own if possible")
+        c.set_defaults(run=gui)
+    a = sub.add_parser("analyze", help="Create the effect file for a film")
     a.add_argument("film")
     a.add_argument("-o", "--out")
+    a.add_argument("--setup", default="setup.json", help="file that names the AI service")
     how = a.add_mutually_exclusive_group()
-    how.add_argument("--ai", action="store_true", help="let Claude judge the scenes (API, costs money)")
+    how.add_argument("--ai", nargs="?", const="", metavar="SERVICE", help="let an AI judge the scenes: claude, openai, gemini, ollama ... (default: the one in the setup)")
     how.add_argument("--answer", action="store_true", help="use an existing answer.json")
     a.set_defaults(run=analyze)
-    s = sub.add_parser("scenes", help="Write the stills and questions for the AI")
+    s = sub.add_parser("scenes", help="Write the stills and questions for any AI")
     s.add_argument("film")
     s.set_defaults(run=scenes)
-    v = sub.add_parser("preview", help="Preview in the browser")
-    v.add_argument("film")
-    v.add_argument("--rooms", default="rooms")
-    v.add_argument("--port", type=int, default=8765)
-    v.add_argument("--setup", default="setup.json", help="file with connections, for suggestions in the editor")
-    v.set_defaults(run=preview)
     for name, run, text in (("probe", probe, "Show what the player reports right now"),
                             ("follow", follow, "Switch effects for the film that is running")):
         c = sub.add_parser(name, help=text)
@@ -222,15 +163,13 @@ def main():
             c.add_argument("--title", help="give the title if the player does not report it")
             c.add_argument("--trim", type=float, default=0.1, help="switch this many seconds earlier")
             c.add_argument("--live", action="store_true", help="really switch the devices")
-    sub.add_parser("find", help="Search for devices on the home network (Govee so far)").set_defaults(run=find)
-    sub.add_parser("drivers", help="List supported players, connections and device types").set_defaults(run=drivers)
+    sub.add_parser("find", help="Search for players, hubs and lights on the home network").set_defaults(run=find)
+    sub.add_parser("drivers", help="List supported players, connections, AI services and device types").set_defaults(run=drivers)
     args = p.parse_args()
     try:
-        args.run(args)
+        getattr(args, "run", gui)(args)
     except (ValueError, FileNotFoundError, RuntimeError, ConnectionError) as e:
         sys.exit(f"Error: {e}")
-    except ModuleNotFoundError as e:
-        sys.exit(f"Error: module {e.name} is missing. For --ai: pip install anthropic")
 
 
 if __name__ == "__main__":

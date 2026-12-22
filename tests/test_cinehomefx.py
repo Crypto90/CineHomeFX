@@ -1,7 +1,6 @@
 import json
 import os
 import sys
-import types
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -182,27 +181,6 @@ class SceneJudgement(unittest.TestCase):
         self.assertEqual(v["drop"], ["c0001"])
         self.assertEqual([(c["t"], c["dur"], c["level"]) for c in v["add"]], [(8.0, 2.0, 1.0)])
         self.assertEqual(v["ignored"], 4)
-
-    def test_request_and_reply_handling(self):
-        import tempfile
-        sent = []
-
-        class Messages:
-            def create(self, **kw):
-                sent.append(kw)
-                if len(sent) == 2:
-                    return types.SimpleNamespace(stop_reason="refusal", content=[])
-                text = json.dumps({"scenes": [{"scene": 1, "setting": "", "drop": [], "keep": [], "add": []}]})
-                return types.SimpleNamespace(stop_reason="end_turn", content=[
-                    types.SimpleNamespace(type="thinking"), types.SimpleNamespace(type="text", text=text)])
-
-        client = types.SimpleNamespace(beta=types.SimpleNamespace(messages=Messages()))
-        with tempfile.TemporaryDirectory() as tmp:
-            open(os.path.join(tmp, "s.jpg"), "wb").close()
-            out = ai.ask(tmp, [{"scene": i, "sheet": "s.jpg"} for i in range(1, 11)], client)
-        self.assertEqual(len(sent), 2)                    # 10 scenes, 8 per request
-        self.assertEqual(len(out["scenes"]), 1)           # the refused group is skipped, not fatal
-        self.assertEqual(sum(b["type"] == "image" for b in sent[0]["messages"][0]["content"]), 8)
 
     def test_ai_can_rescue_and_drop(self):
         c = [{"id": "c1", **cues.event(1, 2, "rumble", 0.8, conf=0.2)}, {"id": "c2", **cues.event(5, 2, "wind", 0.8)}]

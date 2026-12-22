@@ -10,44 +10,68 @@ film.mp4 ──► measure ──► AI direction ──► film.fx.json ──�
              sound                         everyone          home
 ```
 
+<p align="center"><img src="docs/program.jpg" alt="The program: film, timeline of effects and the room from above during an explosion" width="100%"></p>
+
 ## Getting started
 
-Needs Python 3.10+, numpy and ffmpeg.
+Everything happens in one program. No terminal is needed to use it, only once to set it up:
 
-```bash
-git clone https://github.com/Crypto90/CineHomeFX.git && cd CineHomeFX
-python3 -m cinehomefx preview demo/demo.mp4    # preview of the test scene: http://localhost:8765
-python3 -m cinehomefx analyze demo/demo.mp4    # measure the effect file again
-```
+1. Install [Python](https://www.python.org/downloads/) 3.10 or newer, the Python package `numpy`, and
+   [ffmpeg](https://ffmpeg.org/download.html). To follow an Android TV, Fire TV or Nvidia Shield, also `adb`
+   ([Android Platform Tools](https://developer.android.com/tools/releases/platform-tools)).
+2. Download this project ("Code", then "Download ZIP") and unpack it.
+3. Double-click to open it:
+   - **Windows and Linux:** `CineHomeFX.pyw` (if Linux opens it in an editor instead: `python3 CineHomeFX.pyw`)
+   - **Mac:** `CineHomeFX.app`. It has to be built once with `python3 app/build_macos.py` (needs Apple's command line
+     tools, takes a few minutes the first time).
 
-The test scene (90 s) is included. `python3 demo/make_demo.py` builds it again.
+Ready-made downloads that bring Python and ffmpeg along do not exist yet.
 
-### With AI direction
+| Area | What it is for |
+|---|---|
+| **Watch** | Shows what the player is running and starts the effects. *Rehearsal* only shows what would happen, *Live* switches the devices. Effects can be moved earlier or later while the film runs. |
+| **Films** | Add a film and get its effect file, with or without AI direction. Finished effect files (`.fx.json`) from others are added the same way. |
+| **Room** | Room, seats and devices from above, next to the film and its timeline. Changes are saved by themselves and can be undone. |
+| **Setup** | Finds players, hubs and lights on the home network. Player, hubs and the AI service are chosen and tested here. |
+
+The program runs on your computer and answers only to it. In a copy of the project your data stays in that folder;
+if the Mac app is moved elsewhere, it goes to `~/Library/Application Support/CineHomeFX`.
+
+## AI direction
 
 Measuring finds bangs, flashes, movement and things rushing past. What a scene *means* (rain, cold, the smell of smoke,
-film music instead of thunder) is decided by an AI that looks at six stills per scene.
+film music instead of thunder) is decided by an AI that looks at six stills per scene. This step is optional, and any
+model that can look at pictures will do. Choose one in the setup; "Test with one scene" shows whether it works.
 
-- **Through the API:** `python3 -m cinehomefx analyze film.mkv --ai`. Needs `pip install anthropic` and a Claude Console
-  account (separate from claude.ai, billed per use). Sign in with `ant auth login` from Anthropic's CLI or set
-  `ANTHROPIC_API_KEY`. A rough estimate is 3 to 6 $ for a two-hour film; this has not been measured. The stills are sent
-  to Anthropic. If you use Claude Code and it warns that its own sign-in is about to expire, run `/login` there first,
-  otherwise it may switch to the Console account and bill through that.
-- **Without the API:** `python3 -m cinehomefx scenes film.mkv` puts the stills and questions into `film.scenes/`. Put the
-  answer next to them as `answer.json`, then run `python3 -m cinehomefx analyze film.mkv --answer`.
+| Service | Runs | Needs |
+|---|---|---|
+| Claude (Anthropic) | online | API key, or a sign-in with `ant auth login`; Anthropic's library, installed with one click |
+| OpenAI, Google Gemini, Mistral, OpenRouter | online | API key |
+| Ollama, LM Studio | on your computer | a downloaded model with vision |
+| Any other OpenAI-compatible server (llama.cpp, vLLM, LocalAI ...) | wherever its address points | its address, sometimes a key |
+
+- Online services are billed by the service, and the stills of the film are sent there. A rough estimate for Claude is
+  3 to 6 $ for a two-hour film; this has not been measured. Local models cost nothing and no picture leaves the computer.
+- Local models can take hours for a whole film. Stopping is fine: the next start goes on where it stopped.
+- How good the direction gets depends on the model. If one judges badly, "Measure again without AI" brings the measured effects back.
+- If you use Claude Code and sign in with `ant auth login`: should Claude Code warn that its own sign-in is about to
+  expire, run `/login` there first, otherwise it may switch to the Console account and bill through that.
+- **With any other AI, or by hand:** "Pictures for another AI" (under "More" in the films) puts pictures and questions into
+  a folder. Put the answer next to them as `answer.json`, then choose "Use answer.json".
+
+A new service that speaks the OpenAI dialect is one entry in `cinehomefx/ai_providers.json`.
 
 ## Rooms and devices
 
 Room profiles live in `rooms/`, one file per room. Two examples are included: `starter` (one smart plug, one lamp) and
-`full-setup` (everything installed). Your own rooms stay on your computer; Git leaves them out. Without `--room`,
-`follow` uses the room `my-cinema`.
-
-The editor in the preview covers the essentials:
+`full-setup` (everything installed). They stay as they are; changing one makes your own copy. Your own rooms stay on your
+computer; Git leaves them out.
 
 - Room size, name and seats: add seats, remove them, drag them with the mouse.
 - Add devices, move them, switch them off. The connection is picked from a list and the target field makes
-  suggestions: the fitting entities from Home Assistant, or the Govee devices found on the home network.
+  suggestions: the fitting entities from Home Assistant, the lamps of a Hue bridge, or devices found on the home network.
+- "Switch on for a moment" shows whether it is the right device.
 - Strength per effect, from off to 150 %. Effects that are switched off do not count as a gap and are not replaced.
-- "Save as new room" makes a copy and never overwrites an existing room.
 
 Only in the file: properties of a single device (`spin_up`, `max_on` ...), limits (`limits`) and conditions (`leave_when`).
 
@@ -68,30 +92,10 @@ New hardware is one entry in `cinehomefx/catalog.json`:
 
 For films from streaming apps or your own server, all you need is the finished effect file. The program asks the player
 what is running and where it is, and switches the devices: play, pause, skipping, and picking up in the middle.
-It is not tied to any one system. Player and devices are named in one file, `setup.json`:
+It is not tied to any one system: players and devices are reached directly or through a hub, whichever you have.
 
-```json
-{
-  "player": {"type": "android", "host": "192.168.1.50"},
-  "connections": {
-    "hyperion": {"type": "hyperion", "url": "http://192.168.1.60:8090"},
-    "ha": {"type": "homeassistant", "url": "http://homeassistant.local:8123", "secret_env": "HA_TOKEN"}
-  }
-}
-```
-
-Each device in the room profile says how it is reached: `"via": "shelly", "target": "192.168.1.40"` directly, or
-`"via": "ha", "target": "light.sofa"` through a named connection. Passwords and keys never sit in these files, only the
-name of an environment variable (`secret_env`) or of a protected file (`secret_file`).
-Git leaves your own `setup.json` out; the template is `setup.example.json`.
-
-```bash
-python3 -m cinehomefx drivers                    # all players, connections and device types
-python3 -m cinehomefx probe                      # what does the player report right now?
-cp film.fx.json library/                         # the database is a folder
-python3 -m cinehomefx follow --title "Sintel"    # dry run, only shows what it would do
-python3 -m cinehomefx follow --title "Sintel" --live
-```
+If the title is recognised, the effects start by themselves. If an app does not reveal it (Netflix), choose the film by
+hand. If a player uses a different title, one click remembers that it always means this film.
 
 ### Players
 
@@ -108,7 +112,7 @@ Measured on an Nvidia Shield 2017 (Android 11), directly over ADB:
 | App | Title | Position | Pause and skipping |
 |---|---|---|---|
 | SmartTube (YouTube) | video title and channel | exact, even minutes after the app's last report | not checked |
-| Netflix | none, give it with `--title` | exact, every report consistent | both detected, the position follows |
+| Netflix | none, choose the film by hand | exact, every report consistent | both detected, the position follows |
 | Plex | episode and series separately | every third report is 0.8 s off; smoothed to 0.15 s after about 20 s | both detected |
 
 Disney+, Prime Video and other apps have not been checked on real devices yet.
@@ -116,10 +120,9 @@ Disney+, Prime Video and other apps have not been checked on real devices yet.
 With a coarse position, flashes and impacts are left out, because a flash at the wrong moment is worse than none. Wind,
 mist and heat still run.
 
-**Android directly:** enable the developer options on the device, switch on network debugging there, and install `adb`
-on the computer (Android Platform Tools). On first access the television asks once for permission.
-**Android through Home Assistant:** `"player": {"type": "android", "via": "ha", "device": "media_player.shield"}`. This
-needs the "Android Debug Bridge" integration there.
+**Android directly:** enable the developer options on the device and switch on network debugging there. On first access
+the television asks once for permission.
+**Android through Home Assistant:** needs the "Android Debug Bridge" integration there.
 
 ### Devices
 
@@ -144,10 +147,11 @@ only read from Home Assistant.
 **Careful with Hyperion through Home Assistant:** sending a brightness to a Hyperion light there changes Hyperion's
 permanent brightness. That is why an Ambilight gets no commands from the app.
 
-**Govee:** `python3 -m cinehomefx find` lists every Govee device that answers locally, with a ready-made line for the
-room profile. Locally you get on/off, brightness and colour. A light that was on before the film gets its setting back
+**Govee:** the search in the setup lists every Govee light that answers locally. Locally you get on/off, brightness and colour. A light that was on before the film gets its setting back
 afterwards. On the H1310 ceiling fan only the light is reachable this way; the motor needs Home Assistant (Matter) or
 Govee's cloud. On a real home network only the search and the status query have been checked; nothing has been switched.
+
+**Home Assistant:** lights, fans and switches that were on before the film get their setting back afterwards.
 
 - Similar titles ("Sintel Trailer") never start by themselves, they are only suggested.
 - A different cut or speed: `timing` in the effect file, see [FORMAT.md](docs/FORMAT.md).
@@ -156,19 +160,41 @@ Govee's cloud. On a real home network only the search and the status query have 
 
 ## Safety
 
+- The program starts as a rehearsal. *Live* asks first and lists the devices it will switch.
+- When the window is closed, or crashes, everything is switched off or set back.
 - At most 3 flashes per second (epilepsy); flashes can be switched off entirely in the room profile (`"flash": false`).
 - Mist time per film is limited (`mist_seconds`). Heaters run for 45 s at a stretch at most.
-- Heaters, infrared lamps, fog machines and water spray nozzles are only switched by `follow` through connections with
+- Heaters, infrared lamps, fog machines and water spray nozzles are only switched through connections with
   an off-timer **inside the device** (Shelly). The device then switches itself off even if the program crashes or the
   Wi-Fi drops. Through every other connection they stay off.
+- Passwords and keys are kept in files of their own that only you can read, never in the settings or in Git.
 - Never leave heaters unattended, and only use sockets rated for them.
+
+## Without the window
+
+The terminal is optional; it does the same things.
+
+```bash
+python3 -m cinehomefx                            # open the program
+python3 -m cinehomefx analyze film.mkv --ai      # measure a film, with the AI chosen in the setup (or --ai ollama ...)
+python3 -m cinehomefx preview film.mkv           # look at it
+python3 -m cinehomefx drivers                    # all players, connections, AI services and device types
+python3 -m cinehomefx find                       # what is on the home network?
+python3 -m cinehomefx probe                      # what does the player report right now?
+python3 -m cinehomefx follow --title "Sintel"    # rehearsal, only shows what it would do
+python3 -m cinehomefx follow --title "Sintel" --live
+```
+
+The settings are in `setup.json`. `setup.example.json` shows what goes in there.
 
 ## Status
 
-Done: analysis, file format, room planning, preview with room editor, following along with six players and 17 connections.
-Run for real so far: VLC and an Nvidia Shield with SmartTube, Netflix and Plex as players. Not a single device has been
-switched yet. The start-up times in the catalogue are estimates and need to be measured. The API route is only tested
-against a stand-in client.
+Done: the program, analysis, file format, room planning, AI direction with eight kinds of service, following along with
+six players and 17 connections.
+Run for real so far: the Mac app, and as players VLC and an Nvidia Shield with SmartTube, Netflix and Plex.
+**Not yet:** no real device has been switched, no AI service has been asked through the program (all are tested against
+stand-ins), and the program has not been opened on Windows or Linux. The start-up times in the catalogue are estimates
+and need to be measured.
 
 First real film: "Sintel" (Blender Foundation, CC BY, 14:48 min, 5.1 sound). The thresholds were tuned on it:
 

@@ -200,8 +200,10 @@ class Hub:
         return self.state(when.get("via"), when.get("entity")) in (wanted if isinstance(wanted, list) else [wanted])
 
     def prepare(self, device):
-        """Note how a light is set before the film starts, so effects can hand it back afterwards."""
-        _, driver = self.resolve(device)
+        """Note how a device is set before the film starts, so effects can hand it back afterwards."""
+        connection, driver = self.resolve(device)
+        if driver["transport"] == "homeassistant" and not device.get("needs_watchdog"):     # a heater is never "handed back" switched on
+            self.before[device["id"]] = home_assistant_before(connection, device["target"])
         if driver.get("restore") == "govee":
             host, _, port = str(device.get("target", "")).partition("/")
             self.before[device["id"]] = govee_state(host, int(port or GOVEE_COMMANDS))
@@ -223,7 +225,7 @@ class Hub:
                 raise ConnectionError(f"{v['host']} cannot be reached: {e}") from e
             return
         if driver["transport"] == "homeassistant":
-            method, url, body = home_assistant(device, step, v)
+            method, url, body = home_assistant(device, step, v, self.before.get(device["id"]))
         else:
             command = choose(driver, device, step)
             if command is None:
@@ -252,11 +254,33 @@ def _payload(value):
     return value if isinstance(value, str) else json.dumps(value)
 
 
-def home_assistant(device, step, v):
+def home_assistant_before(connection, entity):
+    """What it takes to put a light or fan back the way it is now, or None if it is off or does not answer."""
+    try:
+        now = json.loads(request("GET", f"{str(connection['url']).rstrip('/')}/api/states/{entity}", headers={"Authorization": f"Bearer {connection['_secret']}"}))
+    except (ConnectionError, ValueError):
+        return None
+    kind, has = entity.split(".")[0], now.get("attributes") or {}
+    if now.get("state") != "on":
+        return None
+    if kind == "light":
+        back = {"transition": 0, **{k: has[k] for k in ("brightness", "effect") if has.get(k) not in (None, "off", "None")}}
+        if "effect" not in back:
+            key = {"color_temp": "color_temp_kelvin"}.get(has.get("color_mode"), "rgb_color")
+            back.update({key: has[key]} if has.get(key) is not None else {})
+        return "light/turn_on", back
+    if kind == "fan":
+        return ("fan/set_percentage", {"percentage": has["percentage"]}) if has.get("percentage") else ("fan/turn_on", {})
+    return (f"{kind}/turn_on", {}) if kind in ("switch", "humidifier") else None
+
+
+def home_assistant(device, step, v, before=None):
     """Home Assistant decides by the kind of entity."""
     entity = device["target"]
     kind, data = entity.split(".")[0], {"entity_id": entity}
-    if step is None:
+    if step is None and before:
+        service, data = before[0], {**data, **before[1]}
+    elif step is None:
         if kind == "light":
             data["transition"] = 0          # for Hyperion this hands the picture back to Ambilight
         service = f"{kind}/turn_off" if kind in ("light", "fan", "switch", "humidifier") else "homeassistant/turn_off"
@@ -272,6 +296,10 @@ def home_assistant(device, step, v):
     return "POST", f"{v['url']}/api/services/{service}", data
 
 
+def _seconds(text):
+    return float(text) if text and text.strip().isdigit() else None
+
+
 def request(method, url, body=None, headers=None, insecure=False, timeout=5):
     if not url.startswith(("http://", "https://")):
         raise ValueError(f"The address must start with http:// or https://: {url}")
@@ -285,6 +313,8 @@ def request(method, url, body=None, headers=None, insecure=False, timeout=5):
             return r.read()
     except urllib.error.HTTPError as e:
         hint = {401: "invalid credentials", 403: "access denied", 404: "wrong address or target"}.get(e.code, "")
-        raise ConnectionError(f"{urllib.parse.urlsplit(url).netloc} answers with {e.code}. {hint}".strip()) from e
+        problem = ConnectionError(f"{urllib.parse.urlsplit(url).netloc} answers with {e.code}. {hint}".strip())
+        problem.status, problem.body, problem.retry_after = e.code, e.read(4000), _seconds(e.headers.get("Retry-After"))
+        raise problem from e
     except OSError as e:
         raise ConnectionError(f"{urllib.parse.urlsplit(url).netloc} cannot be reached: {e}") from e
